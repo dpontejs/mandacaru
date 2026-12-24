@@ -1,17 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { ApiError, desfazerRega, listarPlantas, LUGARES, regar, sair, type Lugar, type Planta } from "../api";
-import { ALTURA, LARGURA, POR_CENA, POSICOES } from "../arte/cena";
-import { alturaDoVaso } from "../arte/pixel";
-import { Cena } from "../arte/Telas";
+import { POR_CENA } from "../arte/cena";
 import { NOME_DO_LUGAR } from "../especies";
-import { diaAtras, porExtenso } from "../datas";
+import { porExtenso } from "../datas";
+import { useLargo } from "../largo";
 import { desligarPush, estadoPush, soltarAparelho } from "../push";
 import { Botao, Caixa, Erro } from "../ui";
+import Casa from "./Casa";
+import { Cenario, ESTADO, Gota } from "./Cenario";
 
-const ESTADO = { bem: "está bem", sede: "está com sede" };
-
-interface Pagina {
+export interface Pagina {
   lugar: Lugar;
   nome: string;
   plantas: Planta[];
@@ -40,9 +39,18 @@ function fala(p: Planta): string {
   return p.pode_desfazer ? `Rega anotada. ${proxima}` : proxima;
 }
 
+/**
+ * O jardim e as telas que abrem a partir dele (planta e aviso, no `Outlet`). No celular elas tomam a tela; no
+ * computador abrem numa gaveta, com a casa à vista.
+ */
 export default function Jardim() {
+  const largo = useLargo();
   const navegar = useNavigate();
-  const { state } = useLocation() as { state: { planta?: number } | null };
+  const { pathname, state } = useLocation() as {
+    pathname: string;
+    state: { planta?: number; lugar?: Lugar } | null;
+  };
+  const aberta = pathname !== "/";
   const [plantas, setPlantas] = useState<Planta[] | null>(null);
   const [escolhida, setEscolhida] = useState<number | undefined>(state?.planta);
   const [semConexao, setSemConexao] = useState(false);
@@ -64,7 +72,6 @@ export default function Jardim() {
   }, []);
 
   useEffect(() => {
-    void carregar();
     // O app instalado fica aberto de um dia para o outro: ao voltar, a sede de hoje precisa aparecer.
     const aoVoltar = () => document.visibilityState === "visible" && void carregar();
     document.addEventListener("visibilitychange", aoVoltar);
@@ -82,7 +89,26 @@ export default function Jardim() {
         .catch(() => {}),
     [],
   );
-  useEffect(() => void olharAviso(), [olharAviso]);
+  useEffect(() => {
+    // Ao abrir e a cada volta de uma tela: a planta ou o aviso podem ter mudado nela.
+    void carregar();
+    void olharAviso();
+  }, [pathname, carregar, olharAviso]);
+  useEffect(() => {
+    if (state?.planta) setEscolhida(state.planta);
+  }, [state]);
+
+  const gaveta = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!largo || !aberta) return;
+    gaveta.current?.focus();
+    const aoTeclar = (e: KeyboardEvent) => {
+      // Dentro de um campo, Esc fecha a lista de sugestões ou o calendário, não a gaveta.
+      if (e.key === "Escape" && !(e.target as Element).closest?.("input, select")) navegar("/");
+    };
+    document.addEventListener("keydown", aoTeclar);
+    return () => document.removeEventListener("keydown", aoTeclar);
+  }, [largo, aberta, pathname, navegar]);
 
   const lista = plantas ?? [];
   const paginas = paginar(lista);
@@ -91,8 +117,8 @@ export default function Jardim() {
   const planta = lista.find((p) => p.id === escolhida) ?? lista.find((p) => p.estado === "sede") ?? paginas[0]?.plantas[0];
   const pagina = paginas.find((g) => g.plantas.includes(planta!));
   const lugar = pagina?.lugar ?? "varanda";
-  const visiveis = pagina?.plantas ?? [];
-  const outraComSede = lista.find((p) => p.estado === "sede" && p !== planta);
+  // No computador a lista "Com sede hoje" já mostra todas.
+  const outraComSede = largo ? undefined : lista.find((p) => p.estado === "sede" && p !== planta);
 
   const abaAtual = useRef<HTMLButtonElement>(null);
   const nomeDaPagina = pagina?.nome;
@@ -146,6 +172,108 @@ export default function Jardim() {
     }
   }
 
+  const conversa = (
+    <Caixa>
+      {planta ? (
+        <>
+          <div aria-live="polite">
+            <h2 ref={titulo} tabIndex={-1}>
+              {planta.apelido} {ESTADO[planta.estado]}
+            </h2>
+            <p>{fala(planta)}</p>
+          </div>
+          {erro && <Erro>{erro}</Erro>}
+          {semConexao && (
+            <>
+              <Erro>Sem conexão. O jardim pode estar desatualizado.</Erro>
+              <Botao secundario onClick={() => void carregar()}>
+                Tentar de novo
+              </Botao>
+            </>
+          )}
+          <div className="acoes">
+            {planta.estado === "sede" && (
+              <Botao disabled={enviando} onClick={() => anotar(regar, planta.id)}>
+                Reguei
+              </Botao>
+            )}
+            {planta.estado === "bem" && !planta.pode_desfazer && (
+              <Botao secundario disabled={enviando} onClick={() => anotar(regar, planta.id)}>
+                Reguei hoje
+              </Botao>
+            )}
+            {planta.pode_desfazer && (
+              <Botao secundario disabled={enviando} onClick={() => anotar(desfazerRega, planta.id)}>
+                Desfazer
+              </Botao>
+            )}
+            <Link className="botao botao--barro" to={`/planta/${planta.id}`}>
+              Editar
+            </Link>
+          </div>
+          {outraComSede && (
+            <button type="button" className="tambem" onClick={() => escolher(outraComSede)}>
+              {outraComSede.apelido} {planta.estado === "sede" && "também "}está com sede
+            </button>
+          )}
+        </>
+      ) : plantas ? (
+        <>
+          <h2>Sua varanda está vazia</h2>
+          <p>Coloque a primeira planta. Não precisa saber o nome dela.</p>
+          <div className="acoes">
+            <Link className="botao" to="/planta/nova">
+              Adicionar planta
+            </Link>
+          </div>
+        </>
+      ) : semConexao ? (
+        <>
+          <h2>O jardim não abriu</h2>
+          <p>Sem conexão com o servidor. Suas plantas continuam guardadas.</p>
+          <div className="acoes">
+            <Botao onClick={() => void carregar()}>Tentar de novo</Botao>
+          </div>
+        </>
+      ) : (
+        <p>Abrindo o jardim…</p>
+      )}
+    </Caixa>
+  );
+  const menu = (
+    <>
+      {lista.length > 0 && <Link to="/planta/nova" state={{ lugar }}>Adicionar planta</Link>}
+      <Link to="/aviso">{avisoDesligado ? "Ligar aviso" : "Aviso"}</Link>
+      <button type="button" onClick={() => void encerrar()}>
+        Sair
+      </button>
+    </>
+  );
+  // A chave refaz a tela ao trocar de planta, ou de lugar da planta nova, com a gaveta já aberta.
+  const tela = aberta && <Outlet key={`${pathname} ${state?.lugar ?? ""}`} />;
+
+  if (largo)
+    return (
+      <>
+        <Casa
+          paginas={paginas}
+          plantas={plantas}
+          escolhida={planta}
+          escolher={escolher}
+          regar={(p) => void anotar(regar, p.id)}
+          enviando={enviando}
+          conversa={conversa}
+          menu={menu}
+        />
+        {tela && (
+          <section className="gaveta" aria-label="Ao lado do jardim" ref={gaveta} tabIndex={-1}>
+            {tela}
+          </section>
+        )}
+      </>
+    );
+  if (tela) return <main>{tela}</main>;
+
   return (
     <main className="jardim">
       <div
@@ -157,31 +285,10 @@ export default function Jardim() {
         }}
       >
         <div className="cena__quadro">
-          <Cena lugar={lugar} plantas={visiveis} selecionada={planta ? visiveis.indexOf(planta) : null} />
-          {visiveis.map((p, i) => {
-            const { x, y, escala } = POSICOES[i];
-            const topo = y - 74 * escala;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                className="cena__planta"
-                aria-label={`${p.apelido}, ${ESTADO[p.estado]}`}
-                aria-pressed={p === planta}
-                onClick={() => escolher(p)}
-                style={{
-                  left: `${((x - 19) / LARGURA) * 100}%`,
-                  width: `${(38 / LARGURA) * 100}%`,
-                  top: `${(topo / ALTURA) * 100}%`,
-                  height: `${((y + alturaDoVaso(escala) - topo) / ALTURA) * 100}%`,
-                }}
-              />
-            );
-          })}
+          <Cenario lugar={lugar} plantas={pagina?.plantas ?? []} escolhida={planta} escolher={escolher} />
         </div>
         <header className="cena__titulo">
           <h1>{pagina?.nome ?? "Mandacaru"}</h1>
-          <p>{porExtenso(diaAtras(0))}</p>
         </header>
       </div>
 
@@ -206,88 +313,11 @@ export default function Jardim() {
             })}
           </nav>
         )}
-        <Caixa>
-          {planta ? (
-            <>
-              <div aria-live="polite">
-                <h2 ref={titulo} tabIndex={-1}>
-                  {planta.apelido} {ESTADO[planta.estado]}
-                </h2>
-                <p>{fala(planta)}</p>
-              </div>
-              {erro && <Erro>{erro}</Erro>}
-              {semConexao && (
-                <>
-                  <Erro>Sem conexão. O jardim pode estar desatualizado.</Erro>
-                  <Botao secundario onClick={() => void carregar()}>
-                    Tentar de novo
-                  </Botao>
-                </>
-              )}
-              <div className="acoes">
-                {planta.estado === "sede" && (
-                  <Botao disabled={enviando} onClick={() => anotar(regar, planta.id)}>
-                    Reguei
-                  </Botao>
-                )}
-                {planta.estado === "bem" && !planta.pode_desfazer && (
-                  <Botao secundario disabled={enviando} onClick={() => anotar(regar, planta.id)}>
-                    Reguei hoje
-                  </Botao>
-                )}
-                {planta.pode_desfazer && (
-                  <Botao secundario disabled={enviando} onClick={() => anotar(desfazerRega, planta.id)}>
-                    Desfazer
-                  </Botao>
-                )}
-                <Link className="botao botao--barro" to={`/planta/${planta.id}`}>
-                  Editar
-                </Link>
-              </div>
-              {outraComSede && (
-                <button type="button" className="tambem" onClick={() => escolher(outraComSede)}>
-                  {outraComSede.apelido} {planta.estado === "sede" && "também "}está com sede
-                </button>
-              )}
-            </>
-          ) : plantas ? (
-            <>
-              <h2>Sua varanda está vazia</h2>
-              <p>Coloque a primeira planta. Não precisa saber o nome dela.</p>
-              <div className="acoes">
-                <Link className="botao" to="/planta/nova">
-                  Adicionar planta
-                </Link>
-              </div>
-            </>
-          ) : semConexao ? (
-            <>
-              <h2>O jardim não abriu</h2>
-              <p>Sem conexão com o servidor. Suas plantas continuam guardadas.</p>
-              <div className="acoes">
-                <Botao onClick={() => void carregar()}>Tentar de novo</Botao>
-              </div>
-            </>
-          ) : (
-            <p>Abrindo o jardim…</p>
-          )}
-        </Caixa>
+        {conversa}
         <div className="rodape">
-          {lista.length > 0 && <Link to="/planta/nova" state={{ lugar }}>Adicionar planta</Link>}
-          <Link to="/aviso">{avisoDesligado ? "Ligar aviso" : "Aviso"}</Link>
-          <button type="button" onClick={() => void encerrar()}>
-            Sair
-          </button>
+          {menu}
         </div>
       </div>
     </main>
-  );
-}
-
-function Gota() {
-  return (
-    <svg viewBox="0 0 5 7" width="10" height="14" shapeRendering="crispEdges" aria-hidden="true">
-      <path fill="#8fd0ee" d="M2 0h1v2h1v1h1v3h-1v1h-3v-1h-1v-3h1v-1h1z" />
-    </svg>
   );
 }

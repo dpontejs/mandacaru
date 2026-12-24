@@ -97,7 +97,7 @@ export default function PlantaForm() {
   }
 
   return (
-    <main className="pagina">
+    <div className="pagina">
       <Link className="pagina__voltar" to="/">
         Voltar ao jardim
       </Link>
@@ -236,6 +236,6 @@ export default function PlantaForm() {
           </div>
         )}
       </Caixa>
-    </main>
+    </div>
   );
 }

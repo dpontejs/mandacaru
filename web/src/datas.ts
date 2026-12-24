@@ -14,3 +14,10 @@ export const porExtenso = (iso: string) =>
     month: "long",
     timeZone: "UTC",
   });
+
+/** "2026-12-28" → "seg 28". */
+export const diaCurto = (iso: string) => {
+  const data = new Date(`${iso}T12:00:00Z`);
+  const semana = data.toLocaleDateString("pt-BR", { weekday: "short", timeZone: "UTC" }).replace(".", "");
+  return `${semana} ${data.getUTCDate()}`;
+};
