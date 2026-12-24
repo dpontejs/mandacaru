@@ -1,9 +1,11 @@
 import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Route, Routes, useNavigate } from "react-router";
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router";
 import { definirNavegacao } from "./api";
 import Cadastro from "./pages/Cadastro";
 import Entrar from "./pages/Entrar";
+import Jardim from "./pages/Jardim";
+import PlantaForm from "./pages/PlantaForm";
 import "./theme.css";
 
 /** Deixa o api.ts redirecionar pelo router, sem recarregar a página. */
@@ -18,8 +20,12 @@ createRoot(document.getElementById("root")!).render(
     <BrowserRouter>
       <LigarNavegacao />
       <Routes>
+        <Route path="/" element={<Jardim />} />
+        <Route path="/planta/nova" element={<PlantaForm key="nova" />} />
+        <Route path="/planta/:id" element={<PlantaForm />} />
         <Route path="/entrar" element={<Entrar />} />
         <Route path="/cadastro" element={<Cadastro />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   </StrictMode>,

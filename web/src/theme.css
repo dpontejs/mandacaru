@@ -204,6 +204,221 @@ canvas {
   margin-top: 18px;
 }
 
+.botao--erro {
+  background: var(--erro);
+}
+.botao--erro:hover {
+  background: #7a1d22;
+}
+a.botao {
+  display: inline-flex;
+  align-items: center;
+}
+.caixa a.botao {
+  color: #fff;
+  font-weight: 500;
+}
+.caixa a.botao--barro {
+  color: var(--tinta);
+}
+
+/* ---------- jardim ---------- */
+.jardim {
+  width: min(100%, 520px);
+  margin: 0 auto;
+}
+/* Em tela baixa a cena encolhe para a conversa caber junto: corta primeiro o piso vazio, depois o céu. */
+.cena {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 130 / 200;
+  max-height: max(62dvh, 440px);
+  width: 100%;
+  container-type: size;
+}
+.cena__quadro {
+  position: absolute;
+  inset: auto 0 calc(-1 * clamp(0px, 153.85cqw - 100cqh, 11.5cqw));
+}
+.cena canvas {
+  width: 100%;
+}
+.cena__planta {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.cena__titulo {
+  position: absolute;
+  inset: calc(16px + var(--topo)) 20px auto;
+  pointer-events: none;
+}
+.cena__titulo h1 {
+  font-size: 2.1rem;
+}
+@media (max-height: 760px) and (max-width: 899px) {
+  .cena__titulo h1 {
+    font-size: 1.5rem;
+    /* Contorno em pixel: aqui o título passa por cima das folhas. */
+    text-shadow: 2px 0 var(--noite), -2px 0 var(--noite), 0 2px var(--noite), 0 -2px var(--noite);
+  }
+  .cena__titulo p {
+    display: none;
+  }
+}
+.conversa {
+  position: relative;
+  margin-top: -10px;
+  padding: 0 12px calc(16px + var(--baixo));
+}
+.conversa .caixa p {
+  margin-top: 6px;
+}
+.conversa .erro {
+  display: block;
+  margin-top: 8px;
+}
+.varandas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 14px;
+}
+.seta {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--cal);
+}
+.seta:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.rodape {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 8px 0;
+}
+.rodape a,
+.rodape button,
+.pagina__voltar {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cal);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (min-width: 900px) {
+  .jardim {
+    width: auto;
+    min-height: 100dvh;
+    display: grid;
+    grid-template-columns: min(520px, (100dvh - 48px) * 0.65) 380px;
+    gap: 32px;
+    align-items: center;
+    justify-content: center;
+  }
+  .cena {
+    max-height: none;
+  }
+  .conversa {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+/* ---------- formulário da planta ---------- */
+.pagina {
+  max-width: 544px;
+  margin: 0 auto;
+  padding: calc(8px + var(--topo)) 12px calc(24px + var(--baixo));
+}
+.pagina__voltar {
+  margin-left: 8px;
+}
+legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 650;
+}
+fieldset {
+  min-width: 0;
+}
+fieldset .erro {
+  display: block;
+  margin-top: 8px;
+}
+fieldset .campo {
+  margin-top: 10px;
+}
+.formas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.forma {
+  position: relative;
+  display: grid;
+  align-content: start;
+  background: var(--barro);
+  padding: 4px 4px 8px;
+  text-align: center;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.forma input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.forma canvas {
+  width: 100%;
+}
+.forma__nome {
+  margin-top: 6px;
+  font-weight: 650;
+  font-size: 0.95rem;
+}
+.forma__exemplos {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.forma:hover {
+  background: var(--barro-medio);
+}
+.forma:has(:checked) {
+  background: var(--tinta);
+  color: #fff;
+}
+.forma:has(:focus-visible) {
+  outline: 3px solid var(--tinta);
+  outline-offset: 2px;
+}
+.opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.opcoes .botao {
+  padding-inline: 12px;
+}
+.apagar {
+  margin-top: 28px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
