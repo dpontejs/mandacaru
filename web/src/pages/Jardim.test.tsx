@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -197,4 +197,38 @@ it("a aba diz onde há sede, e o aviso leva até a planta", async () => {
   expect(await screen.findByRole("button", { name: "Cozinha, tem planta com sede" })).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Zami também está com sede" }));
   expect(screen.getByRole("heading", { level: 1, name: "Cozinha" })).toBeInTheDocument();
+});
+
+it("a aba do lugar atual vem para a vista ao trocar de página", async () => {
+  const rolar = vi.fn();
+  Element.prototype.scrollIntoView = rolar;
+  vi.mocked(api.listarPlantas).mockResolvedValue([planta(1), planta(2, { lugar: "quintal" })]);
+  abrir();
+  await userEvent.click(await screen.findByRole("button", { name: "Quintal" }));
+  expect(rolar.mock.instances.at(-1)).toBe(screen.getByRole("button", { name: "Quintal" }));
+  // @ts-expect-error: o jsdom não tem scrollIntoView
+  delete Element.prototype.scrollIntoView;
+});
+
+it("planta de um lugar que esta tela não conhece aparece na varanda, não some", async () => {
+  vi.mocked(api.listarPlantas).mockResolvedValue([planta(1, { lugar: "sótão" as api.Lugar })]);
+  abrir();
+  expect(await screen.findByRole("heading", { level: 1, name: "Varanda" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Planta 1, está bem" })).toBeInTheDocument();
+});
+
+it("deslizar troca de lugar e para nas pontas", async () => {
+  vi.mocked(api.listarPlantas).mockResolvedValue([planta(1), planta(2, { lugar: "sala" })]);
+  abrir();
+  const titulo = await screen.findByRole("heading", { level: 1, name: "Varanda" });
+  const deslizar = (de: number, ate: number) => {
+    fireEvent.touchStart(titulo, { touches: [{ clientX: de }] });
+    fireEvent.touchEnd(titulo, { changedTouches: [{ clientX: ate }] });
+  };
+  deslizar(100, 300);
+  expect(titulo).toHaveTextContent("Varanda");
+  deslizar(300, 100);
+  expect(titulo).toHaveTextContent("Sala");
+  deslizar(300, 100);
+  expect(titulo).toHaveTextContent("Sala");
 });

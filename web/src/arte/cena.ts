@@ -1,6 +1,7 @@
 // Os cenários do jardim, em 130 × 200 pixels de arte. Tudo é visto de frente, então todo vaso fica apoiado: três
 // sobre a mureta ou o móvel (TAMPO) e dois embaixo, no chão junto da parede ou numa prateleira (BASE).
-import type { Lugar, Planta } from "../api";
+import type { Forma, Lugar, Planta } from "../api";
+import { esqueleto, limites } from "./esqueleto";
 import { alturaDoVaso, desenharPlanta } from "./pixel";
 
 type Ctx = CanvasRenderingContext2D;
@@ -23,6 +24,17 @@ export const POSICOES = [
   { x: 97, y: 155, escala: 0.64 },
 ] as const;
 export const POR_CENA = POSICOES.length;
+
+/** Onde e em que tamanho a planta entra na vaga: embaixo, a alta encolhe para não atravessar o tampo. */
+export function encaixe(i: number, forma: Forma): { x: number; y: number; escala: number } {
+  const { x, y, escala } = POSICOES[i];
+  if (y < FRENTE) return { x, y, escala };
+  const chao = y + alturaDoVaso(escala);
+  // Vaso (30) mais planta têm que caber entre o chão e a borda do tampo (2 px), com folga para o contorno.
+  const cabe = (chao - FRENTE - 4) / (30 + limites(esqueleto(forma, "bem")).altura);
+  const nova = Math.min(escala, cabe);
+  return { x, y: chao - alturaDoVaso(nova), escala: nova };
+}
 
 const CEU = ["#3a2a5c", "#6a3a6e", "#a84a6a", "#dd6a55", "#f5985a", "#ffc877"];
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -379,13 +391,17 @@ export function desenharCena(
 ) {
   CENARIOS[lugar](c);
   plantas.slice(0, POR_CENA).forEach((p, i) => {
-    const { x, y, escala } = POSICOES[i];
+    const { x, y, escala } = encaixe(i, p.forma);
     const chao = y + alturaDoVaso(escala);
     // Sombra estreita e colada no fundo do vaso: é ela que o prende ao apoio.
     c.fillStyle = "rgba(36,20,50,.4)";
     c.fillRect(x - 10, chao - 1, 22, 2);
     c.fillRect(x - 7, chao + 1, 18, 1);
     desenharPlanta(c, p.forma, p.estado, x, y, escala);
-    if (i === selecionada) seta(c, x, chao + 1);
   });
+  // Por último: a planta de baixo não pode cobrir a seta da de cima.
+  if (selecionada !== null && POSICOES[selecionada]) {
+    const { x, y, escala } = POSICOES[selecionada];
+    seta(c, x, y + alturaDoVaso(escala) + 1);
+  }
 }

@@ -65,6 +65,15 @@ it("sem saber o nome, usa a forma escolhida", async () => {
   );
 });
 
+it("a planta nova começa no lugar que estava aberto", async () => {
+  render(
+    <MemoryRouter initialEntries={[{ pathname: "/planta/nova", state: { lugar: "cozinha" } }]}>
+      <PlantaForm />
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole("button", { name: "Cozinha" })).toHaveAttribute("aria-pressed", "true");
+});
+
 it("sem forma e sem dia, mostra o erro em cada campo e não envia", async () => {
   abrir("/planta/nova");
   await clicar("button", "Colocar na varanda");

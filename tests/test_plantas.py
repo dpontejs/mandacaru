@@ -137,6 +137,7 @@ def test_editar_nome_nao_mexe_na_data(ana):
     ana.post(f"/api/plantas/{p['id']}/regas")
     r = ana.patch(f"/api/plantas/{p['id']}", json={"apelido": "Bia", "especie": None}).json()
     assert (r["apelido"], r["especie"], r["proxima_em"]) == ("Bia", None, "2026-12-28")
+    assert r["lugar"] == "sala"  # tela antiga, que não conhece lugares, não tira a planta de onde está
     assert ana.patch(f"/api/plantas/{p['id']}", json={"apelido": None}).status_code == 422
 
 

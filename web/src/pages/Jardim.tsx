@@ -20,7 +20,8 @@ interface Pagina {
 /** Uma página por lugar com planta; passou de POR_CENA no mesmo lugar, ele ganha outra ("Sala 2"). */
 function paginar(plantas: Planta[]): Pagina[] {
   return LUGARES.flatMap((lugar) => {
-    const aqui = plantas.filter((p) => p.lugar === lugar);
+    // Lugar que esta versão da tela não conhece cai na varanda: planta nunca some do jardim.
+    const aqui = plantas.filter((p) => (LUGARES.includes(p.lugar) ? p.lugar : "varanda") === lugar);
     return Array.from({ length: Math.ceil(aqui.length / POR_CENA) }, (_, i) => ({
       lugar,
       nome: NOME_DO_LUGAR[lugar] + (i ? ` ${i + 1}` : ""),
@@ -92,6 +93,13 @@ export default function Jardim() {
   const lugar = pagina?.lugar ?? "varanda";
   const visiveis = pagina?.plantas ?? [];
   const outraComSede = lista.find((p) => p.estado === "sede" && p !== planta);
+
+  const abaAtual = useRef<HTMLButtonElement>(null);
+  const nomeDaPagina = pagina?.nome;
+  useEffect(() => {
+    // `?.()`: o jsdom não tem scrollIntoView.
+    abaAtual.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [nomeDaPagina]);
 
   function escolher(p: Planta) {
     setEscolhida(p.id);
@@ -185,6 +193,7 @@ export default function Jardim() {
               return (
                 <button
                   key={g.nome}
+                  ref={g === pagina ? abaAtual : undefined}
                   type="button"
                   aria-label={sede ? `${g.nome}, tem planta com sede` : g.nome}
                   aria-current={g === pagina}
@@ -264,7 +273,7 @@ export default function Jardim() {
           )}
         </Caixa>
         <div className="rodape">
-          {lista.length > 0 && <Link to="/planta/nova">Adicionar planta</Link>}
+          {lista.length > 0 && <Link to="/planta/nova" state={{ lugar }}>Adicionar planta</Link>}
           <Link to="/aviso">{avisoDesligado ? "Ligar aviso" : "Aviso"}</Link>
           <button type="button" onClick={() => void encerrar()}>
             Sair

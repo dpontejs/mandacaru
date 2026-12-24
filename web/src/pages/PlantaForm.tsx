@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { apagarPlanta, ApiError, criarPlanta, editarPlanta, FORMAS, listarPlantas, LUGARES, type Forma, type Lugar } from "../api";
 import { Miniatura } from "../arte/Telas";
 import { diaAtras } from "../datas";
@@ -19,12 +19,13 @@ const QUANDO: [Quando, string][] = [
 export default function PlantaForm() {
   const navegar = useNavigate();
   const { id: param } = useParams();
+  const { state } = useLocation() as { state: { lugar?: Lugar } | null };
   const id = param === undefined ? null : Number(param);
   const [pronta, setPronta] = useState(id === null);
   const [especie, setEspecie] = useState("");
   const [forma, setForma] = useState<Forma | null>(null);
   const [apelido, setApelido] = useState("");
-  const [lugar, setLugar] = useState<Lugar>("varanda");
+  const [lugar, setLugar] = useState<Lugar>(state?.lugar ?? "varanda");
   const [dias, setDias] = useState<number[]>([]);
   const [quando, setQuando] = useState<Quando>("nao_lembro");
   const [outraData, setOutraData] = useState("");

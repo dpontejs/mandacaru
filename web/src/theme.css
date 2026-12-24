@@ -233,7 +233,7 @@ a.botao {
 .cena {
   position: relative;
   overflow: hidden;
-  /* No app instalado do iPhone a cena passa por baixo da barra de status: soma essa altura, em cor lisa. */
+  /* No app instalado do iPhone a cena passa por baixo da barra de status: soma essa altura. */
   height: calc(min(153.85vw, 800px, max(63dvh, 440px)) + var(--topo));
   width: 100%;
   container-type: size;
@@ -351,18 +351,16 @@ h2:focus {
   text-underline-offset: 4px;
 }
 
-@media (min-width: 900px) {
+/* Computador e celular deitado: cena à esquerda, conversa à direita. */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
   .jardim {
     width: auto;
     min-height: 100dvh;
     display: grid;
-    grid-template-columns: min(520px, (100dvh - 48px) * 0.65) 380px;
+    grid-template-columns: min(520px, (100dvh - 48px) * 0.65) minmax(0, 380px);
     gap: 32px;
     align-items: center;
     justify-content: center;
-  }
-  .cena__titulo p {
-    display: block;
   }
   .cena {
     height: auto;
@@ -371,6 +369,11 @@ h2:focus {
   .conversa {
     margin: 0;
     padding: 0;
+  }
+}
+@media (min-width: 900px) and (min-height: 501px) {
+  .cena__titulo p {
+    display: block;
   }
 }
 

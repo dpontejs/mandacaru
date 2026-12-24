@@ -220,7 +220,7 @@ export function limites(pecas: Peca[]): { altura: number; largura: number } {
   const pontos = pecas.flatMap((p): Ponto[] => {
     if (p.tipo === "folha") return p.contorno;
     if (p.tipo === "haste") return p.pontos;
-    return p.pontos.flatMap(([x, y]): Ponto[] => [[x - p.raio, y], [x + p.raio, y]]);
+    return p.pontos.flatMap(([x, y]): Ponto[] => [[x - p.raio, y - p.raio], [x + p.raio, y]]);
   });
   const xs = pontos.map((p) => p[0]);
   return { altura: -Math.min(...pontos.map((p) => p[1])), largura: Math.max(...xs) - Math.min(...xs) };
