@@ -50,3 +50,19 @@ it("em cada vaga, toda planta cabe: nada atravessa o tampo, e o vaso pousa sempr
       if (i >= 3) expect(y - limites(esqueleto(forma, "bem")).altura * escala).toBeGreaterThanOrEqual(103);
     });
 });
+
+it("quem espera checagem ganha um balão; a encharcada, água no pé do vaso", () => {
+  const cores = (estado: "bem" | "checar" | "encharcada") => {
+    const { c, rects } = papel();
+    desenharCena(c, "sala", [{ forma: "haste", estado }], null);
+    return new Set(rects.map((r) => r.cor));
+  };
+  const novas = (a: Set<string>) => [...a].filter((cor) => !cores("bem").has(cor));
+  expect(novas(cores("checar"))).toContain("#fffaf0");
+  expect(novas(cores("encharcada"))).toContain("#8fd0ee");
+});
+
+it("estado que esta versão não conhece desenha a planta bem, em vez de derrubar o app", () => {
+  const { c } = papel();
+  expect(() => desenharCena(c, "sala", [{ forma: "haste", estado: "futuro" as "bem" }], null)).not.toThrow();
+});

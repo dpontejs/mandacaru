@@ -115,7 +115,7 @@ canvas {
   border: 0;
   background: var(--folha);
   color: #fff;
-  font: 400 1.2rem/1.1 var(--f-pixel);
+  font: 400 1.25rem/1.1 var(--f-pixel);
   min-height: 46px;
   padding: 10px 18px;
   clip-path: var(--degrau);
@@ -642,6 +642,53 @@ fieldset .campo {
 }
 .opcoes .botao {
   padding-inline: 12px;
+}
+.opcao {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 8px 14px;
+  background: var(--barro);
+  clip-path: var(--degrau);
+  font: 400 1.25rem/1.1 var(--f-pixel);
+  cursor: pointer;
+}
+.opcao:hover {
+  background: var(--barro-medio);
+}
+.opcao:has(:checked) {
+  background: var(--tinta);
+  color: #fff;
+}
+.opcao:has(:focus-visible) {
+  outline: 3px solid var(--folha);
+  outline-offset: -6px;
+}
+.opcao input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+fieldset > .campo__dica {
+  margin-bottom: 8px;
+}
+.modo .campo__dica {
+  margin-top: 8px;
+}
+.retrato {
+  width: min(100%, 240px);
+  margin: 16px auto 0;
+}
+.retrato canvas {
+  width: 100%;
+}
+.veredito p {
+  margin-top: 12px;
 }
 .apagar {
   margin-top: 28px;

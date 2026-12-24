@@ -4,7 +4,7 @@ import { LUGARES, type Lugar, type Planta } from "../api";
 import { diaAtras, diaCurto, porExtenso } from "../datas";
 import { NOME_DO_LUGAR } from "../especies";
 import { Botao, Caixa } from "../ui";
-import { Cenario, Gota } from "./Cenario";
+import { Cenario, chama, Gota } from "./Cenario";
 import type { Pagina } from "./Jardim";
 
 interface Props {
@@ -21,15 +21,13 @@ interface Props {
   aoFundo: boolean;
 }
 
-const temSede = (p: Planta) => p.estado === "sede";
-
 /** Computador: a casa inteira aberta e, junto dela, o que fazer hoje, a planta escolhida e os próximos dias. */
 export default function Casa(props: Props) {
   const { paginas, plantas, escolhida, escolher, regar, enviando, conversa, menu, aoFundo } = props;
-  const sede = (plantas ?? []).filter(temSede);
+  const hoje = (plantas ?? []).filter(chama);
   const dias = new Map<string, Planta[]>();
   for (const p of [...(plantas ?? [])].sort((a, b) => a.proxima_em.localeCompare(b.proxima_em)))
-    if (!temSede(p)) dias.set(p.proxima_em, [...(dias.get(p.proxima_em) ?? []), p]);
+    if (!chama(p)) dias.set(p.proxima_em, [...(dias.get(p.proxima_em) ?? []), p]);
 
   return (
     <main className="casa" inert={aoFundo}>
@@ -53,21 +51,27 @@ export default function Casa(props: Props) {
       </div>
 
       <div className="casa__quadros">
-        <section aria-labelledby="com-sede">
+        <section aria-labelledby="para-hoje">
           <Caixa>
-            <h2 id="com-sede">Com sede hoje</h2>
-            {plantas && sede.length === 0 && <p>Ninguém com sede hoje.</p>}
-            {sede.length > 0 && (
+            <h2 id="para-hoje">Para hoje</h2>
+            {plantas && hoje.length === 0 && <p>Ninguém precisa de você hoje.</p>}
+            {hoje.length > 0 && (
               <ul className="fila">
-                {sede.map((p) => (
+                {hoje.map((p) => (
                   <li key={p.id}>
                     <button type="button" className="nome" onClick={() => escolher(p)}>
                       {p.apelido}
                     </button>
                     <span className="fila__lugar">{NOME_DO_LUGAR[p.lugar] ?? NOME_DO_LUGAR.varanda}</span>
-                    <Botao aria-label={`Reguei ${p.apelido}`} disabled={enviando} onClick={() => regar(p)}>
-                      Reguei
-                    </Botao>
+                    {p.estado === "sede" ? (
+                      <Botao aria-label={`Reguei ${p.apelido}`} disabled={enviando} onClick={() => regar(p)}>
+                        Reguei
+                      </Botao>
+                    ) : (
+                      <Link className="botao" aria-label={`Checar ${p.apelido}`} to={`/planta/${p.id}/checar`}>
+                        Checar
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -77,7 +81,7 @@ export default function Casa(props: Props) {
         <div className="conversa">{conversa}</div>
         <section aria-labelledby="proximas">
           <Caixa>
-            <h2 id="proximas">Próximas regas</h2>
+            <h2 id="proximas">Próximos dias</h2>
             {plantas && dias.size === 0 && <p>Nada marcado ainda.</p>}
             {/* Uma linha por dia: em colunas, um apelido comprido não caberia. */}
             <ul className="dias">
@@ -111,10 +115,10 @@ function Comodo(props: {
   const { lugar, paginas, carregado, escolhida, escolher } = props;
   const comEscolhida = paginas.findIndex((g) => g.plantas.includes(escolhida!));
   // Sem a escolhida aqui, abre onde há sede, para ela não ficar escondida na outra página.
-  const atual = comEscolhida >= 0 ? comEscolhida : Math.max(0, paginas.findIndex((g) => g.plantas.some(temSede)));
+  const atual = comEscolhida >= 0 ? comEscolhida : Math.max(0, paginas.findIndex((g) => g.plantas.some(chama)));
   const seguinte = paginas[(atual + 1) % paginas.length];
   const nome = NOME_DO_LUGAR[lugar];
-  const sedeEmOutra = paginas.some((g, i) => i !== atual && g.plantas.some(temSede));
+  const sedeEmOutra = paginas.some((g, i) => i !== atual && g.plantas.some(chama));
   return (
     <section className="comodo" aria-label={nome}>
       <Cenario
@@ -133,8 +137,8 @@ function Comodo(props: {
         <button
           type="button"
           className="comodo__mais"
-          aria-label={`Mais plantas em ${nome}, ${atual + 1} de ${paginas.length}${sedeEmOutra ? ", tem planta com sede" : ""}`}
-          onClick={() => escolher(seguinte.plantas.find(temSede) ?? seguinte.plantas[0])}
+          aria-label={`Mais plantas em ${nome}, ${atual + 1} de ${paginas.length}${sedeEmOutra ? ", precisa de você" : ""}`}
+          onClick={() => escolher(seguinte.plantas.find(chama) ?? seguinte.plantas[0])}
         >
           {atual + 1} de {paginas.length}
           {sedeEmOutra && <Gota />}

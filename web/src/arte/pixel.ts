@@ -6,21 +6,28 @@ type Ctx = CanvasRenderingContext2D;
 /** Contorno, sombra, base e luz. */
 type Paleta = [string, string, string, string];
 
-const VERDE: Record<Estado, Paleta> = {
+/** Quem só espera a checagem parece bem. */
+type Aparencia = Exclude<Estado, "checar">;
+
+const VERDE: Record<Aparencia, Paleta> = {
   bem: ["#173a35", "#2f7d4f", "#5fb45a", "#a9dc72"],
   sede: ["#4a3a24", "#8a8a3c", "#b5a94a", "#d9cb6e"],
+  encharcada: ["#1d3b3a", "#3f7f55", "#6ea85a", "#9cc96a"],
 };
-const SUCULENTA: Record<Estado, Paleta> = {
+const SUCULENTA: Record<Aparencia, Paleta> = {
   bem: ["#1f3f4a", "#3f8a80", "#79bfa0", "#d2efbf"],
   sede: ["#4d3a35", "#8f8468", "#b9a883", "#ddd0a6"],
+  encharcada: ["#2a4540", "#5f8f70", "#93b98a", "#cfdca0"],
 };
-const CACTO: Record<Estado, Paleta> = {
+const CACTO: Record<Aparencia, Paleta> = {
   bem: ["#12332f", "#24664a", "#3f8f5a", "#7cc06a"],
   sede: ["#3f3a22", "#6f7a3a", "#98994a", "#c5bb6c"],
+  encharcada: ["#243a2a", "#4f7a45", "#7f9f50", "#b5c268"],
 };
-const PETALA: Record<Estado, Paleta> = {
+const PETALA: Record<Aparencia, Paleta> = {
   bem: ["#6b1f4a", "#c94a86", "#f086ae", "#ffd0dc"],
   sede: ["#5a3340", "#9c6470", "#c19090", "#dcb9ac"],
+  encharcada: ["#63294a", "#b0587c", "#d88ca4", "#f0c4c8"],
 };
 const SECA: Paleta = ["#6b4a1c", "#c98f2c", "#edc04a", "#ffe07a"];
 const MIOLO: Paleta = ["#8a5a14", "#e8a92e", "#ffd75a", "#fff0a0"];
@@ -135,7 +142,9 @@ function pintarVaso(c: Ctx, ox: number, oy: number, e: number, paleta: Paleta) {
 export const alturaDoVaso = (escala: number) => Math.round(30 * escala);
 
 /** (x, y) é o centro da boca do vaso. */
-export function desenharPlanta(c: Ctx, forma: Forma, estado: Estado, x: number, y: number, escala: number) {
+export function desenharPlanta(c: Ctx, forma: Forma, estadoReal: Estado, x: number, y: number, escala: number) {
+  // `checar`, ou um estado de um servidor mais novo que esta versão: desenha bem.
+  const estado = estadoReal in VERDE ? (estadoReal as Aparencia) : "bem";
   const pecas = esqueleto(forma, estado);
   const vaso = () => pintarVaso(c, x, y, escala, VASOS[forma] ?? BARRO);
   // Na pendente e na samambaia as folhas caem por cima do vaso; nas outras a borda cobre a base.
@@ -150,4 +159,15 @@ export function desenharPlanta(c: Ctx, forma: Forma, estado: Estado, x: number, 
     else pintarFolha(c, p, x, y, escala, { normal, seca: SECA, petala: PETALA[estado], miolo: MIOLO }[p.tom]);
   }
   if (!caiPorCima) vaso();
+  if (estado === "encharcada") poca(c, x, y + alturaDoVaso(escala), Math.round(19 * escala) + 2);
+}
+
+/** Água no pratinho e escorrendo pelo vaso. */
+function poca(c: Ctx, x: number, chao: number, raio: number) {
+  c.fillStyle = "#3d7fb0";
+  c.fillRect(x - raio - 2, chao - 1, 2 * raio + 4, 2);
+  c.fillStyle = "#8fd0ee";
+  c.fillRect(x - raio, chao - 1, raio, 1);
+  c.fillRect(x - raio + 2, chao - 9, 1, 4);
+  c.fillRect(x + raio - 4, chao - 7, 1, 3);
 }

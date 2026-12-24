@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import Navegacao from "./Navegacao";
 import Aviso from "./pages/Aviso";
 import Cadastro from "./pages/Cadastro";
+import Checagem from "./pages/Checagem";
 import Entrar from "./pages/Entrar";
 import Jardim from "./pages/Jardim";
 import PlantaForm from "./pages/PlantaForm";
@@ -21,6 +22,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/" />
           <Route path="/planta/nova" element={<PlantaForm />} />
           <Route path="/planta/:id" element={<PlantaForm />} />
+          <Route path="/planta/:id/checar" element={<Checagem />} />
           <Route path="/aviso" element={<Aviso />} />
         </Route>
         <Route path="/entrar" element={<Entrar />} />

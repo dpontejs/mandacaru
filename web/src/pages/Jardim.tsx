@@ -8,7 +8,7 @@ import { useLargo } from "../largo";
 import { desligarPush, estadoPush, soltarAparelho } from "../push";
 import { Botao, Caixa, Erro } from "../ui";
 import Casa from "./Casa";
-import { Cenario, ESTADO, Gota } from "./Cenario";
+import { Cenario, chama, ESTADO, Gota } from "./Cenario";
 
 export interface Mudancas {
   salvou: (planta: Planta) => void;
@@ -40,14 +40,26 @@ function paginar(plantas: Planta[]): Pagina[] {
  */
 const PAUSA_MS = 600;
 
-const nomeDaTela = (pathname: string) =>
-  pathname === "/aviso" ? "Aviso do dia" : pathname === "/planta/nova" ? "Nova planta" : "Editar planta";
+function nomeDaTela(pathname: string): string {
+  if (pathname === "/aviso") return "Aviso do dia";
+  if (pathname === "/planta/nova") return "Nova planta";
+  return pathname.endsWith("/checar") ? "Checar a terra" : "Editar planta";
+}
 
 function fala(p: Planta): string {
-  if (p.estado === "sede")
-    return "É dia de rega. Se a terra estiver seca, molhe até a água sair pelo furo do vaso.";
-  const proxima = `Próxima rega: ${porExtenso(p.proxima_em)}.`;
-  return p.pode_desfazer ? `Rega anotada. ${proxima}` : proxima;
+  const dia = porExtenso(p.proxima_em);
+  switch (p.estado) {
+    case "sede":
+      return "É dia de rega. Se a terra estiver seca, molhe até a água sair pelo furo do vaso.";
+    case "checar":
+      return "Antes de regar, sinta a terra. Eu digo se é hora e por quê.";
+    case "encharcada":
+      return `Não regue por enquanto, e deixe o pratinho seco. Volto a perguntar: ${dia}.`;
+    case "bem": {
+      const proxima = `${p.modo === "guiado" ? "Próxima checagem" : "Próxima rega"}: ${dia}.`;
+      return p.pode_desfazer ? `Rega anotada. ${proxima}` : proxima;
+    }
+  }
 }
 
 /**
@@ -161,7 +173,9 @@ export default function Jardim() {
     // Ao girar o tablet a pessoa pode estar digitando: o foco dela fica onde está.
     if (!gaveta.current?.contains(document.activeElement)) gaveta.current?.focus();
     const aoTeclar = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !mexeu.current) navegar("/");
+      // Sem formulário na gaveta (o resultado de uma checagem) não há o que perder.
+      const formulario = gaveta.current?.querySelector("form");
+      if (e.key === "Escape" && !(mexeu.current && formulario)) navegar("/");
     };
     document.addEventListener("keydown", aoTeclar);
     return () => {
@@ -172,13 +186,13 @@ export default function Jardim() {
 
   const lista = plantas ?? [];
   const paginas = paginar(lista);
-  // Sem escolha, ou se a escolhida sumiu, fala a primeira com sede. A página sai da planta, então o jardim
+  // Sem escolha, ou se a escolhida sumiu, fala a primeira que precisa de alguém. A página sai da planta, então o jardim
   // nunca abre num lugar vazio.
-  const planta = lista.find((p) => p.id === escolhida) ?? lista.find((p) => p.estado === "sede") ?? paginas[0]?.plantas[0];
+  const planta = lista.find((p) => p.id === escolhida) ?? lista.find(chama) ?? paginas[0]?.plantas[0];
   const pagina = paginas.find((g) => g.plantas.includes(planta!));
   const lugar = pagina?.lugar ?? "varanda";
-  // No computador a lista "Com sede hoje" já mostra todas.
-  const outraComSede = largo ? undefined : lista.find((p) => p.estado === "sede" && p !== planta);
+  // No computador a lista "Para hoje" já mostra todas.
+  const outra = largo ? undefined : lista.find((p) => chama(p) && p !== planta);
 
   const abaAtual = useRef<HTMLButtonElement>(null);
   const nomeDaPagina = pagina?.nome;
@@ -194,7 +208,7 @@ export default function Jardim() {
 
   function irPara(v: number) {
     const { plantas } = paginas[v] ?? { plantas: [] };
-    if (plantas.length > 0) escolher(plantas.find((p) => p.estado === "sede") ?? plantas[0]);
+    if (plantas.length > 0) escolher(plantas.find(chama) ?? plantas[0]);
   }
 
   async function anotar(acao: (id: number) => Promise<Planta>, id: number) {
@@ -260,9 +274,14 @@ export default function Jardim() {
                 Reguei
               </Botao>
             )}
-            {planta.estado === "bem" && !planta.pode_desfazer && (
+            {planta.estado === "checar" && (
+              <Link className="botao" to={`/planta/${planta.id}/checar`}>
+                Checar a terra
+              </Link>
+            )}
+            {(planta.estado === "checar" || (planta.estado === "bem" && !planta.pode_desfazer)) && (
               <Botao secundario disabled={enviando} onClick={() => anotar(regar, planta.id)}>
-                Reguei hoje
+                {planta.estado === "checar" ? "Já reguei" : "Reguei hoje"}
               </Botao>
             )}
             {planta.pode_desfazer && (
@@ -270,13 +289,19 @@ export default function Jardim() {
                 Desfazer
               </Botao>
             )}
+            {planta.estado !== "checar" && (
+              <Link className="botao botao--barro" to={`/planta/${planta.id}/checar`}>
+                {planta.estado === "encharcada" ? "Checar de novo" : "Algo estranho?"}
+              </Link>
+            )}
             <Link className="botao botao--barro" to={`/planta/${planta.id}`}>
               Editar
             </Link>
           </div>
-          {outraComSede && (
-            <button type="button" className="tambem" onClick={() => escolher(outraComSede)}>
-              {outraComSede.apelido} {planta.estado === "sede" && "também "}está com sede
+          {outra && (
+            <button type="button" className="tambem" onClick={() => escolher(outra)}>
+              {outra.apelido} {planta.estado === outra.estado && "também "}
+              {ESTADO[outra.estado]}
             </button>
           )}
         </>
@@ -376,13 +401,13 @@ export default function Jardim() {
           {paginas.length > 1 && (
             <nav className="lugares" aria-label="Lugares da casa">
               {paginas.map((g, i) => {
-                const sede = g.plantas.some((p) => p.estado === "sede");
+                const sede = g.plantas.some(chama);
                 return (
                   <button
                     key={g.nome}
                     ref={g === pagina ? abaAtual : undefined}
                     type="button"
-                    aria-label={sede ? `${g.nome}, tem planta com sede` : g.nome}
+                    aria-label={sede ? `${g.nome}, precisa de você` : g.nome}
                     aria-current={g === pagina}
                     onClick={() => irPara(i)}
                   >

@@ -372,6 +372,22 @@ function sombraNoPiso(c: Ctx) {
 
 const CENARIOS: Record<Lugar, (c: Ctx) => void> = { varanda, sala, cozinha, quintal };
 
+const INTERROGACAO = [".##.", "#..#", "...#", "..#.", "....", "..#."];
+
+/** Balão com "?": a planta espera alguém sentir a terra. */
+function balao(c: Ctx, x: number, y: number) {
+  caixa(c, x, y, 12, 12, "#fffaf0", "#241a35");
+  c.fillStyle = "#241a35";
+  c.fillRect(x + 1, y + 12, 4, 1);
+  c.fillRect(x + 1, y + 13, 2, 1);
+  c.fillStyle = "#fffaf0";
+  c.fillRect(x + 2, y + 11, 2, 1);
+  c.fillStyle = "#97262b";
+  INTERROGACAO.forEach((linha, j) =>
+    [...linha].forEach((ponto, i) => ponto === "#" && c.fillRect(x + 4 + i, y + 3 + j, 1, 1)),
+  );
+}
+
 /** Triângulo claro com contorno escuro, visível na cal e no ladrilho. */
 function seta(c: Ctx, x: number, y: number) {
   for (let linha = 0; linha < 7; linha++) {
@@ -398,6 +414,7 @@ export function desenharCena(
     c.fillRect(x - 10, chao - 1, 22, 2);
     c.fillRect(x - 7, chao + 1, 18, 1);
     desenharPlanta(c, p.forma, p.estado, x, y, escala);
+    if (p.estado === "checar") balao(c, x + 7, y - 17);
   });
   // Por último: a planta de baixo não pode cobrir a seta da de cima.
   if (selecionada !== null && POSICOES[selecionada]) {

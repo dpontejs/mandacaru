@@ -32,6 +32,9 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
+[tool.ruff.lint.per-file-ignores]
+"src/mandacaru/cuidados.py" = ["E501"] # textos para a pessoa, não código
+
 [tool.ruff.lint.isort]
 known-first-party = ["mandacaru"]
 

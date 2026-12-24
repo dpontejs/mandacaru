@@ -44,7 +44,14 @@ def eventos(settings) -> int:
 
 def test_criar_e_listar(ana):
     p = criar(ana)
-    assert p == NOVA | {"id": p["id"], "proxima_em": "2026-12-24", "estado": "sede", "pode_desfazer": False}
+    assert p == NOVA | {
+        "id": p["id"],
+        "modo": "simples",
+        "intervalo_dias": None,
+        "proxima_em": "2026-12-24",
+        "estado": "sede",
+        "pode_desfazer": False,
+    }
     assert ana.get("/api/plantas").json() == [p]
 
 

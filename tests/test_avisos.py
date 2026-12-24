@@ -338,3 +338,17 @@ def test_envio_de_verdade(servico, codigo, resultado):
 def test_servico_fora_do_ar_e_erro_passageiro():
     enviar = criar_envio(gerar_chaves()[0], "mailto:t@x.com")
     assert enviar(Inscricao("http://127.0.0.1:1/x", **CHAVES), "{}") == "erro"
+
+
+def test_aviso_separa_sede_de_checagem(ana, rodar, correio):
+    plantar(ana, "Jiboia")
+    for apelido in ("Zami", "Rosinha"):
+        ana.post("/api/plantas", json={"apelido": apelido, "forma": "haste", "modo": "guiado"})
+    rodar(8)
+    assert correio.enviados == [(IPHONE, "Jiboia está com sede. Zami e Rosinha esperam uma checagem.")]
+
+
+def test_aviso_so_de_checagem(ana, rodar, correio):
+    ana.post("/api/plantas", json={"apelido": "Zami", "forma": "haste", "modo": "guiado"})
+    rodar(8)
+    assert correio.enviados == [(IPHONE, "Zami espera uma checagem.")]

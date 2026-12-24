@@ -12,12 +12,13 @@ import json
 import logging
 import sqlite3
 import threading
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 
+from mandacaru import agenda, plantas
 from mandacaru.auth import UserId
 from mandacaru.db import Db, connect
 from mandacaru.push import Enviar, Inscricao, inscricoes
@@ -47,12 +48,23 @@ def mudar_hora(dados: HoraIn, request: Request, user_id: UserId, db: Db) -> dict
     return {"hora": dados.hora}
 
 
-def _texto(apelidos: list[str]) -> str:
+def _frase(apelidos: list[str], um: str, varios: str) -> str:
     if len(apelidos) == 1:
-        return f"{apelidos[0]} está com sede."
+        return f"{apelidos[0]} {um}."
     if len(apelidos) <= 3:
-        return f"{', '.join(apelidos[:-1])} e {apelidos[-1]} estão com sede."
-    return f"{apelidos[0]}, {apelidos[1]} e mais {len(apelidos) - 2} estão com sede."
+        return f"{', '.join(apelidos[:-1])} e {apelidos[-1]} {varios}."
+    return f"{apelidos[0]}, {apelidos[1]} e mais {len(apelidos) - 2} {varios}."
+
+
+def _texto(pendentes: list[tuple[str, agenda.Estado]]) -> str:
+    sede = [apelido for apelido, estado in pendentes if estado == "sede"]
+    checar = [apelido for apelido, estado in pendentes if estado == "checar"]
+    frases = []
+    if sede:
+        frases.append(_frase(sede, "está com sede", "estão com sede"))
+    if checar:
+        frases.append(_frase(checar, "espera uma checagem", "esperam uma checagem"))
+    return " ".join(frases)
 
 
 def _avisar_pessoa(db: sqlite3.Connection, user_id: int, dia: str, repetir: bool, enviar: Enviar) -> bool:
@@ -78,17 +90,12 @@ def _avisar_pessoa(db: sqlite3.Connection, user_id: int, dia: str, repetir: bool
 def _enviar_a_todos(
     db: sqlite3.Connection, user_id: int, dia: str, destinos: list[Inscricao], enviar: Enviar
 ) -> str:
-    apelidos = [
-        r["apelido"]
-        for r in db.execute(
-            "SELECT apelido FROM plantas WHERE user_id = ? AND proxima_em <= ? ORDER BY proxima_em, id",
-            (user_id, dia),
-        )
-    ]
-    if not apelidos:
+    pendentes = plantas.pendentes(db, user_id, date.fromisoformat(dia))
+    if not pendentes:
         return "nada"
     dados = json.dumps(
-        {"title": "Hora de regar", "body": _texto(apelidos), "url": "/", "tag": "rega"}, ensure_ascii=False
+        {"title": "Suas plantas chamam", "body": _texto(pendentes), "url": "/", "tag": "rega"},
+        ensure_ascii=False,
     )
     respostas = []
     for destino in destinos:

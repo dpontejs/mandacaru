@@ -15,7 +15,12 @@ export type Forma = (typeof FORMAS)[number];
 /** Na ordem em que aparecem no jardim. */
 export const LUGARES = ["varanda", "sala", "cozinha", "quintal"] as const;
 export type Lugar = (typeof LUGARES)[number];
-export type Estado = "bem" | "sede";
+/** `checar`: hora de olhar a terra. `encharcada`: a última checagem sugeriu água demais. */
+export type Estado = "bem" | "sede" | "checar" | "encharcada";
+/** `simples`: dias fixos. `guiado`: o app pergunta da terra e ajusta o intervalo. */
+export type Modo = "simples" | "guiado";
+export type Terra = "seca" | "umida" | "encharcada";
+export type Folhas = "normais" | "murchas" | "amarelas";
 
 export interface Planta {
   id: number;
@@ -23,8 +28,10 @@ export interface Planta {
   forma: Forma;
   especie: string | null;
   lugar: Lugar;
-  /** 0 = segunda … 6 = domingo. */
+  modo: Modo;
+  /** 0 = segunda … 6 = domingo; vazio no modo guiado. */
   dias_semana: number[];
+  intervalo_dias: number | null;
   /** AAAA-MM-DD */
   proxima_em: string;
   estado: Estado;
@@ -36,7 +43,9 @@ export interface PlantaPatch {
   forma: Forma;
   especie: string | null;
   lugar: Lugar;
-  dias_semana: number[];
+  modo: Modo;
+  /** Só no modo simples. */
+  dias_semana?: number[];
 }
 
 export interface PlantaIn extends PlantaPatch {
@@ -109,6 +118,14 @@ export const criarPlanta = (p: PlantaIn) => pedir<Planta>("POST", "/plantas", p)
 export const editarPlanta = (id: number, p: PlantaPatch) => pedir<Planta>("PATCH", `/plantas/${id}`, p);
 export const apagarPlanta = (id: number) => pedir<void>("DELETE", `/plantas/${id}`);
 export const regar = (id: number) => pedir<Planta>("POST", `/plantas/${id}/regas`);
+export interface Checagem {
+  veredito: "regar" | "esperar";
+  titulo: string;
+  porque: string;
+  planta: Planta;
+}
+export const checar = (id: number, respostas: { terra: Terra; folhas: Folhas }) =>
+  pedir<Checagem>("POST", `/plantas/${id}/checagens`, respostas);
 export const desfazerRega = (id: number) => pedir<Planta>("DELETE", `/plantas/${id}/regas/ultima`);
 export const eu = () => pedir<{ email: string; hora_aviso: number }>("GET", "/me");
 export const mudarHora = (hora: number) => pedir<{ hora: number }>("PUT", "/avisos/hora", { hora });
