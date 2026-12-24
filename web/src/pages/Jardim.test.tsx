@@ -100,3 +100,54 @@ it("sem conexão, oferece tentar de novo", async () => {
   await userEvent.click(await screen.findByRole("button", { name: "Tentar de novo" }));
   expect(await screen.findByRole("heading", { name: "Jiboia está com sede" })).toBeInTheDocument();
 });
+
+it("toque duplo em Reguei não cai no Desfazer", async () => {
+  vi.mocked(api.regar).mockResolvedValue(regada);
+  vi.mocked(api.desfazerRega).mockResolvedValue(comSede);
+  abrir();
+  await userEvent.click(await screen.findByRole("button", { name: "Reguei" }));
+  const desfazer = await screen.findByRole("button", { name: "Desfazer" });
+  expect(screen.getByRole("heading", { name: "Jiboia está bem" })).toHaveFocus();
+  await userEvent.click(desfazer);
+  expect(api.desfazerRega).not.toHaveBeenCalled();
+});
+
+it("voltar ao app sem rede avisa que o jardim pode estar velho e atualiza quando a rede volta", async () => {
+  vi.mocked(api.listarPlantas)
+    .mockResolvedValueOnce([regada])
+    .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    .mockResolvedValue([comSede]);
+  abrir();
+  await screen.findByRole("heading", { name: "Jiboia está bem" });
+  document.dispatchEvent(new Event("visibilitychange"));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Sem conexão. O jardim pode estar desatualizado.");
+  window.dispatchEvent(new Event("online"));
+  expect(await screen.findByRole("heading", { name: "Jiboia está com sede" })).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+it("planta apagada em outro aparelho some, com explicação", async () => {
+  vi.mocked(api.listarPlantas).mockResolvedValueOnce([planta(1), comSede]).mockResolvedValue([planta(1)]);
+  vi.mocked(api.regar).mockRejectedValue(new api.ApiError(404, "planta_nao_encontrada"));
+  abrir();
+  await userEvent.click(await screen.findByRole("button", { name: "Reguei" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("O jardim mudou desde a última vez. Já atualizei.");
+  expect(screen.queryByText(/Jiboia/)).not.toBeInTheDocument();
+});
+
+it("avisa de outra planta com sede, mesmo em outra varanda", async () => {
+  const outras = [3, 4, 5].map((n) => planta(n));
+  const longe = planta(6, { apelido: "Zami", estado: "sede" });
+  vi.mocked(api.listarPlantas).mockResolvedValue([planta(1), comSede, ...outras, longe]);
+  abrir();
+  await userEvent.click(await screen.findByRole("button", { name: "Zami também está com sede" }));
+  expect(screen.getByText("Varanda 2 de 2")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Zami está com sede" })).toBeInTheDocument();
+});
+
+it("apelido de 40 letras aparece inteiro", async () => {
+  const apelido = "Ã".repeat(40);
+  vi.mocked(api.listarPlantas).mockResolvedValue([planta(1, { apelido })]);
+  abrir();
+  expect(await screen.findByRole("heading", { name: `${apelido} está bem` })).toBeInTheDocument();
+});

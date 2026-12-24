@@ -279,6 +279,25 @@ a.botao {
   display: block;
   margin-top: 8px;
 }
+.conversa .erro + .botao {
+  margin-top: 8px;
+}
+h2:focus {
+  outline: none;
+}
+.tambem {
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--folha-escura);
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
 .varandas {
   display: flex;
   align-items: center;

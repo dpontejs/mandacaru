@@ -209,10 +209,14 @@ def regar(planta_id: int, user_id: UserId, db: Db, hoje: Hoje) -> PlantaOut:
 @router.delete("/{planta_id}/regas/ultima")
 def desfazer(planta_id: int, user_id: UserId, db: Db, hoje: Hoje) -> PlantaOut:
     with _transacao(db):
-        _buscar(db, user_id, planta_id)
+        p = _buscar(db, user_id, planta_id)
         rega = _rega_de_hoje(db, planta_id, hoje)
         if rega is None:
             raise HTTPException(409, "nada_para_desfazer")
         db.execute("DELETE FROM eventos WHERE id = ?", (rega["id"],))
-        _mudar_data(db, planta_id, rega["proxima_antes"])
+        antes = date.fromisoformat(rega["proxima_antes"])
+        if antes > hoje:
+            # Os dias podem ter mudado depois da rega: a data antiga talvez nem seja mais um dia marcado.
+            antes = agenda.primeira_data(json.loads(p["dias_semana"]), hoje, regou_hoje=False)
+        _mudar_data(db, planta_id, antes.isoformat())
     return _saida(db, _buscar(db, user_id, planta_id), hoje)

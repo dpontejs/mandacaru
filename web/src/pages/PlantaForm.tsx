@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { apagarPlanta, ApiError, criarPlanta, editarPlanta, FORMAS, listarPlantas, type Forma } from "../api";
 import { Miniatura } from "../arte/Telas";
+import { diaAtras } from "../datas";
 import { ESPECIES, formaDaEspecie, ROTULOS } from "../especies";
 import { Botao, Caixa, Campo, Erro } from "../ui";
 import { mensagemDeErro } from "./Entrar";
@@ -14,13 +15,6 @@ const QUANDO: [Quando, string][] = [
   ["ontem", "Ontem"],
   ["outra", "Outra data"],
 ];
-
-/** AAAA-MM-DD no fuso do aparelho. */
-function diaAtras(dias: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() - dias);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
 
 export default function PlantaForm() {
   const navegar = useNavigate();

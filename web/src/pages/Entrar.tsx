@@ -21,6 +21,7 @@ export function TelaDeEntrada({ titulo, children }: { titulo: string; children: 
 export function mensagemDeErro(e: unknown): string {
   if (!(e instanceof ApiError)) return "Sem conexão com o servidor. Tente de novo.";
   if (e.status === 429) return "Muitas tentativas. Espere 10 minutos e tente de novo.";
+  if (e.status === 404) return "Essa planta não existe mais. Volte ao jardim.";
   if (e.status === 422) return "Confira os campos marcados.";
   return "O servidor falhou. Tente de novo daqui a pouco.";
 }

@@ -161,3 +161,20 @@ def test_hoje_e_o_dia_de_fortaleza():
     assert plantas.dia_local(datetime(2026, 12, 25, 3, 0, tzinfo=UTC), "America/Fortaleza") == date(
         2026, 12, 25
     )
+
+
+def test_api_usa_o_dia_de_fortaleza(app, make_user, monkeypatch):
+    class Relogio(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 25, 1, 0, tzinfo=UTC)  # 22h do dia 24 em Fortaleza
+
+    monkeypatch.setattr(plantas, "datetime", Relogio)
+    assert criar(make_user())["proxima_em"] == "2026-12-24"
+
+
+def test_desfazer_depois_de_mudar_os_dias_segue_os_dias_novos(ana):
+    p = criar(ana, dias_semana=[0])
+    ana.post(f"/api/plantas/{p['id']}/regas")
+    ana.patch(f"/api/plantas/{p['id']}", json={"dias_semana": [4]})
+    assert ana.delete(f"/api/plantas/{p['id']}/regas/ultima").json()["proxima_em"] == "2026-12-25"
