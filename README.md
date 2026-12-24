@@ -2,6 +2,8 @@
 
 Lembrete de rega com um jardim em pixel art: a planta que está com sede murcha na tela.
 
+![No computador, a casa inteira aberta, com quem está com sede e as próximas regas](docs/arte/computador.png)
+
 ![Os quatro lugares da casa, vazios e com plantas](docs/arte/comodos.png)
 
 ![As nove formas de planta, bem e com sede, e duas varandas](docs/arte/formas.png)
@@ -13,6 +15,7 @@ Na música de Luiz Gonzaga, o mandacaru que floresce na seca é sinal de que a c
 - Plantas escolhidas pela aparência: quem não sabe o nome escolhe a mais parecida entre nove formas.
 - Dias fixos de rega por planta, "Reguei" e "Desfazer".
 - Cada planta fica num lugar da casa (varanda, sala, cozinha ou quintal), com cenário próprio e uma gota onde há sede.
+- No computador, a casa inteira aberta; no celular, um lugar por vez.
 - Tudo em pixel art desenhado por código, sem arquivos de imagem.
 - Um aviso por dia no celular, na hora escolhida, só quando há planta com sede.
 - Instalável no celular (PWA), com conta por convite.

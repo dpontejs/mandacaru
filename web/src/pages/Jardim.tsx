@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { ApiError, desfazerRega, listarPlantas, LUGARES, regar, sair, type Lugar, type Planta } from "../api";
 import { POR_CENA } from "../arte/cena";
@@ -9,6 +9,11 @@ import { desligarPush, estadoPush, soltarAparelho } from "../push";
 import { Botao, Caixa, Erro } from "../ui";
 import Casa from "./Casa";
 import { Cenario, ESTADO, Gota } from "./Cenario";
+
+export interface Mudancas {
+  salvou: (planta: Planta) => void;
+  apagou: (id: number) => void;
+}
 
 export interface Pagina {
   lugar: Lugar;
@@ -29,8 +34,14 @@ function paginar(plantas: Planta[]): Pagina[] {
   });
 }
 
-/** Depois de anotar, "Desfazer" aparece onde estava "Reguei": um toque duplo não pode cair nele. */
+/**
+ * Depois de anotar, "Desfazer" aparece onde estava "Reguei", e na lista a planta de baixo sobe: os botões ficam
+ * desligados por um instante, para um toque duplo não cair no errado.
+ */
 const PAUSA_MS = 600;
+
+const nomeDaTela = (pathname: string) =>
+  pathname === "/aviso" ? "Aviso do dia" : pathname === "/planta/nova" ? "Nova planta" : "Editar planta";
 
 function fala(p: Planta): string {
   if (p.estado === "sede")
@@ -58,18 +69,54 @@ export default function Jardim() {
   const [enviando, setEnviando] = useState(false);
   const [avisoDesligado, setAvisoDesligado] = useState(false);
   const toque = useRef(0);
-  const anotadaEm = useRef(0);
   const titulo = useRef<HTMLHeadingElement>(null);
 
+  // Cada pedido da lista leva um número: uma resposta atrasada, pedida antes de uma rega ou de uma edição, não
+  // pode passar por cima do que já está na tela.
+  const pedido = useRef(0);
+  const carregando = useRef(false);
   const carregar = useCallback(async () => {
+    const n = ++pedido.current;
+    carregando.current = true;
     try {
-      setPlantas(await listarPlantas());
+      const nova = await listarPlantas();
+      if (n !== pedido.current) return;
+      setPlantas(nova);
       setSemConexao(false);
     } catch (e) {
       // 401 já está levando para /entrar.
-      if (!(e instanceof ApiError && e.status === 401)) setSemConexao(true);
+      if (n === pedido.current && !(e instanceof ApiError && e.status === 401)) setSemConexao(true);
+    } finally {
+      if (n === pedido.current) carregando.current = false;
     }
   }, []);
+  /** Descarta a lista que estiver a caminho; devolve se havia uma, para pedir de novo depois. */
+  const descartarPedido = useCallback(() => {
+    const havia = carregando.current;
+    pedido.current++;
+    carregando.current = false;
+    return havia;
+  }, []);
+
+  /** O que a tela da planta avisa ao jardim, para a mudança aparecer antes da lista nova. */
+  const mudancas: Mudancas = useMemo(
+    () => ({
+      salvou(nova) {
+        descartarPedido();
+        setPlantas((antes) => {
+          if (!antes) return antes;
+          return antes.some((p) => p.id === nova.id)
+            ? antes.map((p) => (p.id === nova.id ? nova : p))
+            : [...antes, nova];
+        });
+      },
+      apagou(id) {
+        descartarPedido();
+        setPlantas((antes) => antes && antes.filter((p) => p.id !== id));
+      },
+    }),
+    [descartarPedido],
+  );
 
   useEffect(() => {
     // O app instalado fica aberto de um dia para o outro: ao voltar, a sede de hoje precisa aparecer.
@@ -89,25 +136,38 @@ export default function Jardim() {
         .catch(() => {}),
     [],
   );
+  const jaAbriu = useRef(false);
   useEffect(() => {
     // Ao abrir e a cada volta de uma tela: a planta ou o aviso podem ter mudado nela.
+    if (aberta && jaAbriu.current) return;
+    jaAbriu.current = true;
+    setErro(null);
     void carregar();
-    void olharAviso();
-  }, [pathname, carregar, olharAviso]);
+    if (pathname !== "/aviso") void olharAviso(); // a tela do aviso olha por conta própria
+  }, [aberta, pathname, carregar, olharAviso]);
   useEffect(() => {
     if (state?.planta) setEscolhida(state.planta);
   }, [state]);
 
   const gaveta = useRef<HTMLElement>(null);
+  /** Já preencheram algo na gaveta: Esc não pode jogar fora. */
+  const mexeu = useRef(false);
+  useEffect(() => {
+    mexeu.current = false;
+  }, [pathname]);
   useEffect(() => {
     if (!largo || !aberta) return;
-    gaveta.current?.focus();
+    const tituloDoJardim = titulo;
+    // Ao girar o tablet a pessoa pode estar digitando: o foco dela fica onde está.
+    if (!gaveta.current?.contains(document.activeElement)) gaveta.current?.focus();
     const aoTeclar = (e: KeyboardEvent) => {
-      // Dentro de um campo, Esc fecha a lista de sugestões ou o calendário, não a gaveta.
-      if (e.key === "Escape" && !(e.target as Element).closest?.("input, select")) navegar("/");
+      if (e.key === "Escape" && !mexeu.current) navegar("/");
     };
     document.addEventListener("keydown", aoTeclar);
-    return () => document.removeEventListener("keydown", aoTeclar);
+    return () => {
+      document.removeEventListener("keydown", aoTeclar);
+      tituloDoJardim.current?.focus({ preventScroll: true });
+    };
   }, [largo, aberta, pathname, navegar]);
 
   const lista = plantas ?? [];
@@ -130,7 +190,6 @@ export default function Jardim() {
   function escolher(p: Planta) {
     setEscolhida(p.id);
     setErro(null);
-    anotadaEm.current = 0;
   }
 
   function irPara(v: number) {
@@ -139,23 +198,27 @@ export default function Jardim() {
   }
 
   async function anotar(acao: (id: number) => Promise<Planta>, id: number) {
-    if (Date.now() - anotadaEm.current < PAUSA_MS) return;
     setEnviando(true);
     setErro(null);
     setEscolhida(id);
+    let pedirDeNovo = descartarPedido();
+    let pausa = 0;
     try {
       const nova = await acao(id);
+      pedirDeNovo = descartarPedido() || pedirDeNovo;
       setPlantas((antes) => antes && antes.map((p) => (p.id === id ? nova : p)));
-      anotadaEm.current = Date.now();
+      pausa = PAUSA_MS;
       // O botão tocado some; sem isto, quem usa teclado ou leitor de tela voltaria ao começo da página.
-      titulo.current?.focus();
+      // Na casa, rolar até o título tiraria a pessoa do meio da lista.
+      titulo.current?.focus({ preventScroll: largo });
     } catch (e) {
       // Apagada em outro aparelho, ou "Desfazer" que ficou na tela depois da meia-noite.
       const mudou = e instanceof ApiError && (e.status === 404 || e.status === 409);
       if (mudou) await carregar();
       setErro(mudou ? "O jardim mudou desde a última vez. Já atualizei." : "Não deu para anotar. Tente de novo.");
     } finally {
-      setEnviando(false);
+      if (pedirDeNovo) void carregar();
+      setTimeout(() => setEnviando(false), pausa);
     }
   }
 
@@ -249,12 +312,17 @@ export default function Jardim() {
       </button>
     </>
   );
-  // A chave refaz a tela ao trocar de planta, ou de lugar da planta nova, com a gaveta já aberta.
-  const tela = aberta && <Outlet key={`${pathname} ${state?.lugar ?? ""}`} />;
+  // A chave refaz a tela ao trocar de planta, ou de lugar da planta nova.
+  const tela = aberta && <Outlet key={`${pathname} ${state?.lugar ?? ""}`} context={mudancas} />;
+  const marcarMexida = (e: SyntheticEvent) => {
+    if ((e.target as Element).closest("form")) mexeu.current = true;
+  };
 
-  if (largo)
-    return (
-      <>
+  // A tela aberta fica sempre na mesma posição da árvore: ao virar o tablet ou encolher a janela, o que foi
+  // digitado continua lá.
+  return (
+    <>
+      {largo ? (
         <Casa
           paginas={paginas}
           plantas={plantas}
@@ -264,60 +332,73 @@ export default function Jardim() {
           enviando={enviando}
           conversa={conversa}
           menu={menu}
+          aoFundo={aberta}
         />
-        {tela && (
-          <section className="gaveta" aria-label="Ao lado do jardim" ref={gaveta} tabIndex={-1}>
-            {tela}
-          </section>
-        )}
-      </>
-    );
-  if (tela) return <main>{tela}</main>;
-
-  return (
-    <main className="jardim">
-      <div
-        className={`cena cena--${lugar}`}
-        onTouchStart={(e) => (toque.current = e.touches[0].clientX)}
-        onTouchEnd={(e) => {
-          const dx = e.changedTouches[0].clientX - toque.current;
-          if (Math.abs(dx) > 50) irPara(paginas.indexOf(pagina!) + (dx < 0 ? 1 : -1));
-        }}
-      >
-        <div className="cena__quadro">
-          <Cenario lugar={lugar} plantas={pagina?.plantas ?? []} escolhida={planta} escolher={escolher} />
-        </div>
-        <header className="cena__titulo">
-          <h1>{pagina?.nome ?? "Mandacaru"}</h1>
-        </header>
-      </div>
-
-      <div className="conversa">
-        {paginas.length > 1 && (
-          <nav className="lugares" aria-label="Lugares da casa">
-            {paginas.map((g, i) => {
-              const sede = g.plantas.some((p) => p.estado === "sede");
-              return (
-                <button
-                  key={g.nome}
-                  ref={g === pagina ? abaAtual : undefined}
-                  type="button"
-                  aria-label={sede ? `${g.nome}, tem planta com sede` : g.nome}
-                  aria-current={g === pagina}
-                  onClick={() => irPara(i)}
-                >
-                  {g.nome}
-                  {sede && <Gota />}
-                </button>
-              );
-            })}
-          </nav>
-        )}
-        {conversa}
-        <div className="rodape">
-          {menu}
-        </div>
-      </div>
-    </main>
+      ) : (
+        !aberta && celular()
+      )}
+      {tela && (
+        <section
+          ref={gaveta}
+          tabIndex={-1}
+          onInput={marcarMexida}
+          onClick={marcarMexida}
+          {...(largo
+            ? { className: "gaveta", role: "dialog", "aria-label": nomeDaTela(pathname) }
+            : { role: "main" })}
+        >
+          {tela}
+        </section>
+      )}
+    </>
   );
+
+  function celular() {
+    return (
+      <main className="jardim">
+        <div
+          className={`cena cena--${lugar}`}
+          onTouchStart={(e) => (toque.current = e.touches[0].clientX)}
+          onTouchEnd={(e) => {
+            const dx = e.changedTouches[0].clientX - toque.current;
+            if (Math.abs(dx) > 50) irPara(paginas.indexOf(pagina!) + (dx < 0 ? 1 : -1));
+          }}
+        >
+          <div className="cena__quadro">
+            <Cenario lugar={lugar} plantas={pagina?.plantas ?? []} escolhida={planta} escolher={escolher} />
+          </div>
+          <header className="cena__titulo">
+            <h1>{pagina?.nome ?? "Mandacaru"}</h1>
+          </header>
+        </div>
+
+        <div className="conversa">
+          {paginas.length > 1 && (
+            <nav className="lugares" aria-label="Lugares da casa">
+              {paginas.map((g, i) => {
+                const sede = g.plantas.some((p) => p.estado === "sede");
+                return (
+                  <button
+                    key={g.nome}
+                    ref={g === pagina ? abaAtual : undefined}
+                    type="button"
+                    aria-label={sede ? `${g.nome}, tem planta com sede` : g.nome}
+                    aria-current={g === pagina}
+                    onClick={() => irPara(i)}
+                  >
+                    {g.nome}
+                    {sede && <Gota />}
+                  </button>
+                );
+              })}
+            </nav>
+          )}
+          {conversa}
+          <div className="rodape">
+            {menu}
+          </div>
+        </div>
+      </main>
+    );
+  }
 }

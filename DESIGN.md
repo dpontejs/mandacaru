@@ -54,7 +54,7 @@ Pixelify Sans, peso 400, em títulos e botões, a partir de 18 px (mais grossa, 
 ## Layout
 **Celular:** cena em cima, caixa sobrepondo 10 px da cena. Deitado, cena à esquerda e caixa à direita.
 
-**Computador e tablet** (700 × 600 ou mais): a casa inteira aberta, quatro cômodos lado a lado, ou dois a dois abaixo de 1100 px. Junto dela, "Com sede hoje", a planta escolhida e "Próximas regas". Formulários e aviso abrem numa gaveta à direita, com a casa à vista. Listas em linhas, nunca em colunas estreitas: apelidos têm até 40 letras e aparecem inteiros.
+**Computador e tablet** (700 × 600 ou mais): a casa inteira aberta, quatro cômodos lado a lado, ou dois a dois abaixo de 1100 px. Junto dela, "Com sede hoje", a planta escolhida e "Próximas regas". Formulários e aviso abrem numa gaveta à direita; a casa fica ao fundo, mais apagada e sem receber cliques. Listas em linhas, nunca em colunas estreitas: apelidos têm até 40 letras e aparecem inteiros.
 
 ## Elevation & Depth
 Sem sombras. A profundidade vem da cena; a caixa se separa pela cor.

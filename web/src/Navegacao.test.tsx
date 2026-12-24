@@ -8,6 +8,7 @@ it("trocar de tela abre do começo, mesmo onde scrollTo devolve uma promessa", a
   // Chrome recente: o retorno viraria a limpeza do efeito e derrubaria o app inteiro.
   const rolar = vi.fn(() => Promise.resolve());
   vi.stubGlobal("scrollTo", rolar);
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
   render(
     <MemoryRouter>
       <Navegacao />

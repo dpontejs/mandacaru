@@ -374,7 +374,10 @@ h2:focus {
   --comodo: max(220px, min((100vw - 109px) / 4, (100dvh - 390px) * 0.65));
   width: calc(4 * var(--comodo) + 45px);
   margin: 0 auto;
-  padding: 20px 0 32px;
+  padding: calc(20px + var(--topo)) 0 calc(32px + var(--baixo));
+}
+.casa[inert] {
+  opacity: 0.55;
 }
 .casa__topo {
   display: flex;
@@ -383,6 +386,7 @@ h2:focus {
   margin-bottom: 8px;
 }
 .casa__topo h1 {
+  white-space: nowrap;
   font-size: 2.1rem;
 }
 .casa__menu {
@@ -419,12 +423,15 @@ h2:focus {
   left: 50%;
   top: 62%;
   translate: -50% 0;
-  white-space: nowrap;
+  width: max-content;
+  max-width: calc(100% - 12px);
+  text-align: center;
+  justify-content: center;
 }
 .comodo__mais {
   position: absolute;
   right: 0;
-  top: 0;
+  bottom: 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -537,6 +544,19 @@ h2:focus {
   }
   .comodo h2 {
     font-size: 1.25rem;
+  }
+  .comodo__adicionar {
+    padding-inline: 8px;
+    font-size: 1.125rem;
+  }
+  /* A conversa vem antes da lista, que pode ser longa: tocar numa planta precisa mostrar algo na hora. */
+  .casa .conversa {
+    order: -1;
+  }
+}
+@media (max-width: 819px) {
+  .casa__topo p {
+    display: none;
   }
 }
 

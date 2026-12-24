@@ -234,3 +234,12 @@ it("deslizar troca de lugar e para nas pontas", async () => {
   deslizar(300, 100);
   expect(titulo).toHaveTextContent("Sala");
 });
+
+it("durante a pausa depois de anotar, o botão aparece desligado", async () => {
+  vi.mocked(api.regar).mockResolvedValue(regada);
+  abrir();
+  await userEvent.click(await screen.findByRole("button", { name: "Reguei" }));
+  const desfazer = await screen.findByRole("button", { name: "Desfazer" });
+  expect(desfazer).toBeDisabled();
+  await waitFor(() => expect(desfazer).toBeEnabled());
+});
