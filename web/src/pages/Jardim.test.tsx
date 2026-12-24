@@ -3,9 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, expect, it, vi } from "vitest";
 import * as api from "../api";
+import * as push from "../push";
 import Jardim from "./Jardim";
 
 vi.mock("../api", { spy: true });
+vi.mock("../push", { spy: true });
 
 const planta = (id: number, mais: Partial<api.Planta> = {}): api.Planta => ({
   id,
@@ -150,4 +152,19 @@ it("apelido de 40 letras aparece inteiro", async () => {
   vi.mocked(api.listarPlantas).mockResolvedValue([planta(1, { apelido })]);
   abrir();
   expect(await screen.findByRole("heading", { name: `${apelido} está bem` })).toBeInTheDocument();
+});
+
+it("sair tira o aparelho dos avisos antes de encerrar a sessão", async () => {
+  const ordem: string[] = [];
+  vi.mocked(push.desligarPush).mockImplementation(async () => void ordem.push("aviso"));
+  vi.mocked(api.sair).mockImplementation(async () => void ordem.push("sessão"));
+  abrir();
+  await userEvent.click(await screen.findByRole("button", { name: "Sair" }));
+  await waitFor(() => expect(ordem).toEqual(["aviso", "sessão"]));
+});
+
+it("com o aviso desligado, o rodapé convida a ligar", async () => {
+  vi.mocked(push.estadoPush).mockResolvedValue({ estado: "inativo", chave: "AAAA" });
+  abrir();
+  expect(await screen.findByRole("link", { name: "Ligar aviso" })).toHaveAttribute("href", "/aviso");
 });

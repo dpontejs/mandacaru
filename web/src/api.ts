@@ -105,3 +105,9 @@ export const editarPlanta = (id: number, p: PlantaPatch) => pedir<Planta>("PATCH
 export const apagarPlanta = (id: number) => pedir<void>("DELETE", `/plantas/${id}`);
 export const regar = (id: number) => pedir<Planta>("POST", `/plantas/${id}/regas`);
 export const desfazerRega = (id: number) => pedir<Planta>("DELETE", `/plantas/${id}/regas/ultima`);
+export const eu = () => pedir<{ email: string; hora_aviso: number }>("GET", "/me");
+export const mudarHora = (hora: number) => pedir<{ hora: number }>("PUT", "/avisos/hora", { hora });
+export const chavePush = () => pedir<{ chave: string }>("GET", "/push/chave");
+export const inscreverPush = (inscricao: PushSubscriptionJSON) =>
+  pedir<void>("POST", "/push/inscricao", { endpoint: inscricao.endpoint, keys: inscricao.keys });
+export const desinscreverPush = (endpoint: string) => pedir<void>("DELETE", "/push/inscricao", { endpoint });

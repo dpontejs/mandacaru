@@ -1,17 +1,34 @@
 """Fábrica da aplicação FastAPI."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
-from mandacaru import auth, plantas
+from mandacaru import auth, avisos, plantas, push
 from mandacaru.config import Settings
 from mandacaru.db import connect, migrate
 
 
 def create_app(settings: Settings) -> FastAPI:
-    app = FastAPI(title="Mandacaru")
+    s = settings
+    ligado = s.vapid_private_key and s.vapid_public_key and s.vapid_subject
+    enviar = push.criar_envio(s.vapid_private_key, s.vapid_subject) if ligado else None
+
+    @asynccontextmanager
+    async def ciclo(app: FastAPI) -> AsyncIterator[None]:
+        if enviar is None:
+            yield
+            return
+        app.state.laco = avisos.Laco(s.db_path, s.app_tz, enviar)
+        app.state.laco.iniciar()
+        yield
+        app.state.laco.parar()
+
+    app = FastAPI(title="Mandacaru", lifespan=ciclo)
+    app.state.push_ligado = enviar is not None
     app.state.settings = settings
     conn = connect(settings.db_path)
     migrate(conn)
@@ -20,6 +37,8 @@ def create_app(settings: Settings) -> FastAPI:
     app.state.signup_limiter = auth.LoginLimiter(max_global=20)
     app.include_router(auth.router)
     app.include_router(plantas.router)
+    app.include_router(push.router)
+    app.include_router(avisos.router)
 
     @app.get("/healthz")
     def healthz() -> dict:

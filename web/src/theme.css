@@ -69,7 +69,8 @@ h2 {
   overflow-wrap: anywhere;
 }
 button,
-input {
+input,
+select {
   font: inherit;
   color: inherit;
 }
@@ -171,7 +172,8 @@ canvas {
   font-size: 0.9rem;
   margin-top: -4px;
 }
-.campo input {
+.campo input,
+.campo select {
   width: 100%;
   min-height: 48px;
   padding: 8px 12px;
@@ -360,6 +362,10 @@ h2:focus {
   max-width: 544px;
   margin: 0 auto;
   padding: calc(8px + var(--topo)) 12px calc(24px + var(--baixo));
+}
+.pagina .caixa > .erro {
+  display: block;
+  margin-top: 12px;
 }
 .pagina__voltar {
   margin-left: 8px;

@@ -11,16 +11,18 @@ Na música de Luiz Gonzaga, o mandacaru que floresce na seca é sinal de que a c
 - Plantas escolhidas pela aparência: quem não sabe o nome escolhe a mais parecida entre nove formas.
 - Dias fixos de rega por planta, "Reguei" e "Desfazer".
 - Varandas com cinco plantas cada, desenhadas por código, sem arquivos de imagem.
+- Um aviso por dia no celular, na hora escolhida, só quando há planta com sede.
 - Instalável no celular (PWA), com conta por convite.
 
-A seguir: aviso no celular e checagem guiada da terra e das folhas. O design está em [`docs/features/01-jardim-e-lembrete.md`](docs/features/01-jardim-e-lembrete.md); as decisões, em [`docs/adr`](docs/adr); o sistema visual, em [`DESIGN.md`](DESIGN.md).
+A seguir: checagem guiada da terra e das folhas. O design está em [`docs/features/01-jardim-e-lembrete.md`](docs/features/01-jardim-e-lembrete.md); as decisões, em [`docs/adr`](docs/adr); o sistema visual, em [`DESIGN.md`](DESIGN.md).
 
 ## Como rodar
 
 ```bash
 make install
 cp .env.example .env        # preencha SESSION_SECRET e INVITE_CODE
-make dev                    # API em :8000 e telas em :5173
+make dev                    # sem as chaves VAPID, o aviso fica desligado
+                            # API em :8000 e telas em :5173
 make test                   # servidor e telas, em paralelo
 docker compose up --build   # a imagem de produção, local
 ```
