@@ -1,8 +1,8 @@
 // Aviso do dia por Web Push. No iPhone só funciona no app instalado na tela inicial (iOS 16.4+), e
 // a permissão só pode ser pedida a partir de um toque.
-import { chavePush, desinscreverPush, inscreverPush } from "./api";
+import { ApiError, chavePush, desinscreverPush, inscreverPush } from "./api";
 
-export type EstadoPush = "ativo" | "inativo" | "bloqueado" | "instalar" | "indisponivel";
+export type EstadoPush = "ativo" | "inativo" | "bloqueado" | "instalar" | "indisponivel" | "desligado";
 
 function temSuporte(): boolean {
   return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -50,9 +50,10 @@ export async function estadoPush(): Promise<{ estado: EstadoPush; chave: string 
   let chave: string;
   try {
     chave = (await chavePush()).chave;
-  } catch {
-    // 404: o servidor está sem as chaves VAPID. Outro erro: melhor não oferecer o botão agora.
-    return { estado: "indisponivel", chave: null };
+  } catch (e) {
+    // 404: o servidor está sem as chaves VAPID.
+    if (e instanceof ApiError && e.status === 404) return { estado: "desligado", chave: null };
+    throw e;
   }
   if (Notification.permission === "denied") return { estado: "bloqueado", chave };
   const registro = await pronto();
@@ -63,9 +64,10 @@ export async function estadoPush(): Promise<{ estado: EstadoPush; chave: string 
     inscricao = await registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(chave) });
   }
   if (inscricao && Notification.permission === "granted") {
-    // Mantém a cópia do servidor em dia (a conta pode ter mudado neste aparelho).
-    inscreverPush(inscricao.toJSON()).catch(() => {});
-    return { estado: "ativo", chave };
+    // Mantém a cópia do servidor em dia (a conta pode ter mudado neste aparelho). Sem ela o aviso não chega,
+    // então só está ligado se o servidor guardou.
+    const guardou = await inscreverPush(inscricao.toJSON()).then(() => true, () => false);
+    return { estado: guardou ? "ativo" : "inativo", chave };
   }
   return { estado: "inativo", chave };
 }
@@ -84,15 +86,22 @@ export async function ativarPush(chave: string): Promise<EstadoPush> {
   return "ativo";
 }
 
-/** Tira este aparelho dos avisos: no botão de desligar e ao sair da conta (o próximo a entrar não recebe os
- * avisos de quem saiu). Melhor esforço, com prazo: sair nunca fica preso nisto. */
-export async function desligarPush(): Promise<void> {
+/** Melhor esforço, com prazo: sair da conta nunca fica preso nisto. */
+async function comInscricao(fazer: (i: PushSubscription) => Promise<unknown>): Promise<void> {
   if (!temSuporte()) return;
   const tarefa = (async () => {
     const inscricao = await (await pronto()).pushManager.getSubscription();
-    if (!inscricao) return;
-    await desinscreverPush(inscricao.endpoint).catch(() => {});
-    await inscricao.unsubscribe().catch(() => false);
+    if (inscricao) await fazer(inscricao);
   })().catch(() => {});
   await Promise.race([tarefa, new Promise((r) => setTimeout(r, 3000))]);
 }
+
+/** O servidor esquece este aparelho; a inscrição local fica, e `estadoPush` a registra de novo. */
+export const soltarAparelho = () => comInscricao((i) => desinscreverPush(i.endpoint));
+
+/** Desliga de vez. Se só a parte local der certo, o servidor descobre no próximo envio e apaga. */
+export const desligarPush = () =>
+  comInscricao(async (i) => {
+    await desinscreverPush(i.endpoint).catch(() => {});
+    await i.unsubscribe();
+  });

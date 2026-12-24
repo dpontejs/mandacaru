@@ -15,6 +15,8 @@ from mandacaru.db import connect, migrate
 def create_app(settings: Settings) -> FastAPI:
     s = settings
     ligado = s.vapid_private_key and s.vapid_public_key and s.vapid_subject
+    if not ligado and (s.vapid_private_key or s.vapid_public_key or s.vapid_subject):
+        push.log.warning("aviso desligado: faltam variáveis VAPID_*")
     enviar = push.criar_envio(s.vapid_private_key, s.vapid_subject) if ligado else None
 
     @asynccontextmanager

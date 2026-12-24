@@ -860,6 +860,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "itsdangerous" },
     { name = "pywebpush" },
+    { name = "requests" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
@@ -876,6 +877,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
     { name = "itsdangerous", specifier = ">=2.2.0" },
     { name = "pywebpush", specifier = ">=2.5,<3" },
+    { name = "requests", specifier = ">=2.32" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.30" },
 ]
 

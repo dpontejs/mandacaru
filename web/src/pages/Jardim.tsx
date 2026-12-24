@@ -5,7 +5,7 @@ import { ALTURA, LARGURA, POR_CENA, POSICOES } from "../arte/cena";
 import { alturaDoVaso } from "../arte/pixel";
 import { Cena } from "../arte/Telas";
 import { diaAtras, porExtenso } from "../datas";
-import { desligarPush, estadoPush } from "../push";
+import { desligarPush, estadoPush, soltarAparelho } from "../push";
 import { Botao, Caixa, Erro } from "../ui";
 
 const ESTADO = { bem: "está bem", sede: "está com sede" };
@@ -55,11 +55,14 @@ export default function Jardim() {
     };
   }, [carregar]);
 
-  useEffect(() => {
-    estadoPush()
-      .then(({ estado }) => setAvisoDesligado(estado === "inativo" || estado === "instalar"))
-      .catch(() => {});
-  }, []);
+  const olharAviso = useCallback(
+    () =>
+      estadoPush()
+        .then(({ estado }) => setAvisoDesligado(estado === "inativo" || estado === "instalar"))
+        .catch(() => {}),
+    [],
+  );
+  useEffect(() => void olharAviso(), [olharAviso]);
 
   const lista = plantas ?? [];
   // Sem escolha, ou se a escolhida sumiu, fala a primeira com sede. A varanda sai da planta, então nunca
@@ -104,10 +107,13 @@ export default function Jardim() {
 
   async function encerrar() {
     try {
-      await desligarPush();
+      // Nesta ordem: soltar precisa da sessão, e se sair falhar o aviso ainda pode ser religado sozinho.
+      await soltarAparelho();
       await sair();
+      await desligarPush();
       navegar("/entrar", { replace: true });
     } catch {
+      void olharAviso();
       setErro("Não deu para sair. Tente de novo.");
     }
   }

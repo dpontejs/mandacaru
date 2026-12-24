@@ -11,9 +11,11 @@ CREATE TABLE push_inscricoes (
     criado_em TEXT NOT NULL
 );
 
--- O aviso daquele dia já foi resolvido (enviado, ou não havia planta com sede).
+-- O que aconteceu com o aviso de cada dia: tentando, enviado, nada (sem planta com sede), falhou ou recusado.
+-- Só "falhou" volta a ser tentado.
 CREATE TABLE avisos_enviados (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     data TEXT NOT NULL,
+    resultado TEXT NOT NULL,
     PRIMARY KEY (user_id, data)
 )

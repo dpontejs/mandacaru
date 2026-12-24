@@ -284,6 +284,7 @@ a.botao {
 .conversa .erro + .botao {
   margin-top: 8px;
 }
+h1:focus,
 h2:focus {
   outline: none;
 }

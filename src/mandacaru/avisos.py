@@ -2,25 +2,32 @@
 
 Um laço dentro do próprio app acorda a cada minuto (o app roda num processo só). O dia é reservado no banco
 antes do envio, então o aviso não se repete nem depois de reiniciar; se o servidor voltar depois da hora, ele
-sai no mesmo dia.
+sai no mesmo dia. Se o app cair no meio de um envio, o aviso daquela pessoa se perde naquele dia.
+
+shortcut: envia um aparelho por vez, com até 10 s cada; trocar por envio em paralelo se passar de umas dezenas
+de pessoas.
 """
 
 import json
 import logging
 import sqlite3
 import threading
-from datetime import datetime
+from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 
 from mandacaru.auth import UserId
 from mandacaru.db import Db, connect
-from mandacaru.push import Enviar, inscricoes
+from mandacaru.push import Enviar, Inscricao, inscricoes
 
 log = logging.getLogger("mandacaru.avisos")
 router = APIRouter(prefix="/api/avisos")
+
+
+# Aviso que falhou volta a ser tentado nos minutos múltiplos deste.
+REPETIR_MIN = 15
 
 
 class HoraIn(BaseModel):
@@ -28,8 +35,15 @@ class HoraIn(BaseModel):
 
 
 @router.put("/hora")
-def mudar_hora(dados: HoraIn, user_id: UserId, db: Db) -> dict:
+def mudar_hora(dados: HoraIn, request: Request, user_id: UserId, db: Db) -> dict:
     db.execute("UPDATE users SET hora_aviso = ? WHERE id = ?", (dados.hora, user_id))
+    local = datetime.now(UTC).astimezone(ZoneInfo(request.app.state.settings.app_tz))
+    if dados.hora > local.hour:
+        # A hora nova ainda vem hoje: se nada chegou, o aviso de hoje volta a valer.
+        db.execute(
+            "DELETE FROM avisos_enviados WHERE user_id = ? AND data = ? AND resultado != 'enviado'",
+            (user_id, local.date().isoformat()),
+        )
     return {"hora": dados.hora}
 
 
@@ -41,18 +55,29 @@ def _texto(apelidos: list[str]) -> str:
     return f"{apelidos[0]}, {apelidos[1]} e mais {len(apelidos) - 2} estão com sede."
 
 
-def _avisar_pessoa(db: sqlite3.Connection, user_id: int, dia: str, enviar: Enviar) -> bool:
+def _avisar_pessoa(db: sqlite3.Connection, user_id: int, dia: str, repetir: bool, enviar: Enviar) -> bool:
     destinos = inscricoes(db, user_id)
     if not destinos:
         return False
     # Reserva mesmo sem planta com sede: quem cadastra uma à tarde já está com o app aberto, e um push um
     # minuto depois só atrapalharia.
     reservou = db.execute(
-        "INSERT INTO avisos_enviados (user_id, data) VALUES (?, ?) ON CONFLICT DO NOTHING RETURNING 1",
-        (user_id, dia),
+        "INSERT INTO avisos_enviados (user_id, data, resultado) VALUES (?, ?, 'tentando') "
+        "ON CONFLICT DO UPDATE SET resultado = 'tentando' WHERE resultado = 'falhou' AND ? RETURNING 1",
+        (user_id, dia, repetir),
     ).fetchone()
     if not reservou:
         return False
+    resultado = _enviar_a_todos(db, user_id, dia, destinos, enviar)
+    db.execute(
+        "UPDATE avisos_enviados SET resultado = ? WHERE user_id = ? AND data = ?", (resultado, user_id, dia)
+    )
+    return resultado == "enviado"
+
+
+def _enviar_a_todos(
+    db: sqlite3.Connection, user_id: int, dia: str, destinos: list[Inscricao], enviar: Enviar
+) -> str:
     apelidos = [
         r["apelido"]
         for r in db.execute(
@@ -61,7 +86,7 @@ def _avisar_pessoa(db: sqlite3.Connection, user_id: int, dia: str, enviar: Envia
         )
     ]
     if not apelidos:
-        return False
+        return "nada"
     dados = json.dumps(
         {"title": "Hora de regar", "body": _texto(apelidos), "url": "/", "tag": "rega"}, ensure_ascii=False
     )
@@ -70,15 +95,15 @@ def _avisar_pessoa(db: sqlite3.Connection, user_id: int, dia: str, enviar: Envia
         respostas.append(enviar(destino, dados))
         if respostas[-1] == "gone":
             db.execute("DELETE FROM push_inscricoes WHERE endpoint = ?", (destino.endpoint,))
-    if "ok" not in respostas and "erro" in respostas:
-        # Ninguém recebeu e a falha pode passar: a próxima volta tenta de novo.
-        db.execute("DELETE FROM avisos_enviados WHERE user_id = ? AND data = ?", (user_id, dia))
-    return "ok" in respostas
+    if "ok" in respostas:
+        return "enviado"
+    return "falhou" if "erro" in respostas else "recusado"
 
 
 def avisar(db_path: str, fuso: str, agora: datetime, enviar: Enviar) -> int:
     """Uma volta do laço. Devolve quantas pessoas foram avisadas."""
     local = agora.astimezone(ZoneInfo(fuso))
+    repetir = local.minute % REPETIR_MIN == 0
     db = connect(db_path)
     try:
         pessoas = db.execute(
@@ -87,7 +112,7 @@ def avisar(db_path: str, fuso: str, agora: datetime, enviar: Enviar) -> int:
         avisadas = 0
         for p in pessoas:
             try:
-                avisadas += _avisar_pessoa(db, p["id"], local.date().isoformat(), enviar)
+                avisadas += _avisar_pessoa(db, p["id"], local.date().isoformat(), repetir, enviar)
             except Exception:
                 log.exception("aviso da pessoa %s falhou", p["id"])
         return avisadas

@@ -62,3 +62,17 @@ it("desligar tira o aparelho da conta e cancela a inscrição", async () => {
   expect(api.desinscreverPush).toHaveBeenCalledWith(ENDPOINT);
   expect(inscricao.unsubscribe).toHaveBeenCalled();
 });
+
+it("não diz que está ligado se o servidor não guardou o aparelho", async () => {
+  aparelho();
+  vi.mocked(api.inscreverPush).mockRejectedValue(new api.ApiError(500, null));
+  expect((await estadoPush()).estado).toBe("inativo");
+});
+
+it("servidor sem chaves não vira culpa do navegador; falha de rede é erro", async () => {
+  aparelho();
+  vi.mocked(api.chavePush).mockRejectedValue(new api.ApiError(404, null));
+  expect((await estadoPush()).estado).toBe("desligado");
+  vi.mocked(api.chavePush).mockRejectedValue(new TypeError("Failed to fetch"));
+  await expect(estadoPush()).rejects.toThrow();
+});

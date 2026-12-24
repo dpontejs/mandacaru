@@ -10,13 +10,14 @@ from fastapi.testclient import TestClient
 
 from mandacaru.app import create_app
 from mandacaru.avisos import avisar
-from mandacaru.push import gerar_chaves
+from mandacaru.push import Inscricao, criar_envio, gerar_chaves
 from tests.conftest import CONVITE
 
 FUSO = "America/Fortaleza"
 TODOS = list(range(7))
 IPHONE = "https://web.push.apple.com/iphone"
 IPAD = "https://web.push.apple.com/ipad"
+CHAVES = {"p256dh": gerar_chaves()[1], "auth": "AAECAwQFBgcICQoLDA0ODw"}
 
 
 @pytest.fixture
@@ -63,7 +64,7 @@ def em_24(app):
 
 
 def inscrever(c, endpoint=IPHONE):
-    r = c.post("/api/push/inscricao", json={"endpoint": endpoint, "keys": {"p256dh": "p", "auth": "a"}})
+    r = c.post("/api/push/inscricao", json={"endpoint": endpoint, "keys": CHAVES})
     assert r.status_code == 204, r.text
 
 
@@ -157,10 +158,12 @@ def test_todos_os_aparelhos_recebem_e_o_expirado_sai(ana, rodar, correio):
 def test_falha_no_envio_tenta_de_novo_no_mesmo_dia(ana, rodar, correio):
     plantar(ana, "Jiboia")
     correio.resposta[IPHONE] = "erro"
-    rodar(8)
+    for minuto in range(15):
+        rodar(8, minuto)
+    assert len(correio.enviados) == 1  # sem martelar o serviço de push a cada minuto
     correio.resposta.clear()
-    rodar(8, 1)
-    rodar(8, 2)
+    rodar(8, 15)
+    rodar(8, 30)
     assert len(correio.enviados) == 2
 
 
@@ -199,10 +202,16 @@ def test_desinscrever_so_o_proprio_aparelho(ana, make_user, rodar, correio):
         "https://localhost/x",
         "https://push.apple.com.mal.com/x",
         "https://web.push.apple.com:8000/x",
+        # O requests termina o host na barra invertida: isto bateria em 127.0.0.1.
+        "https://127.0.0.1\\.push.apple.com/x",
+        "https://mal.com\\@web.push.apple.com/x",
+        "https://eu:senha@web.push.apple.com/x",
+        "https://web.push.apple.com/x\ty",
+        "https://web.push.apple.com#@mal.com/x",
     ],
 )
 def test_so_aceita_servico_de_push_conhecido(ana, url):
-    r = ana.post("/api/push/inscricao", json={"endpoint": url, "keys": {"p256dh": "p", "auth": "a"}})
+    r = ana.post("/api/push/inscricao", json={"endpoint": url, "keys": CHAVES})
     assert r.status_code == 422
 
 
@@ -223,3 +232,109 @@ def test_laco_sobe_e_para_com_o_app(app):
         assert c.get("/healthz").json() == {"ok": True}
         assert app.state.laco.vivo()
     assert not app.state.laco.vivo()
+
+
+def test_recusa_definitiva_nao_tenta_de_novo(ana, rodar, correio):
+    plantar(ana, "Jiboia")
+    correio.resposta[IPHONE] = "recusado"
+    rodar(8)
+    rodar(8, 15)
+    assert len(correio.enviados) == 1
+
+
+@pytest.mark.parametrize(
+    "ruins", [{"p256dh": "p"}, {"auth": "a"}, {"p256dh": "A" * 87}, {"auth": "não é base64"}]
+)
+def test_chaves_invalidas_dao_422(ana, ruins):
+    r = ana.post("/api/push/inscricao", json={"endpoint": IPAD, "keys": CHAVES | ruins})
+    assert r.status_code == 422
+
+
+def test_no_maximo_dez_aparelhos_ficam_os_mais_novos(ana, rodar, correio):
+    plantar(ana, "Jiboia")
+    for n in range(12):
+        inscrever(ana, f"{IPAD}-{n}")
+    rodar(8)
+    assert [e for e, _ in correio.enviados] == [f"{IPAD}-{n}" for n in range(2, 12)]
+
+
+@pytest.fixture
+def as_15h(monkeypatch):
+    from mandacaru import avisos
+
+    class Relogio(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 24, 15, 0, tzinfo=ZoneInfo(FUSO)).astimezone(tz)
+
+    monkeypatch.setattr(avisos, "datetime", Relogio)
+
+
+def test_escolher_hora_ainda_por_vir_vale_hoje_se_nada_foi_enviado(ana, rodar, correio, as_15h):
+    rodar(15)  # nenhuma planta com sede: o dia fica resolvido
+    plantar(ana, "Jiboia")
+    ana.put("/api/avisos/hora", json={"hora": 19})
+    rodar(15, 1)
+    assert correio.enviados == []
+    rodar(19)
+    assert len(correio.enviados) == 1
+
+
+def test_mudar_a_hora_nao_repete_o_aviso_ja_enviado(ana, rodar, correio, as_15h):
+    plantar(ana, "Jiboia")
+    rodar(15)
+    ana.put("/api/avisos/hora", json={"hora": 19})
+    rodar(19)
+    assert len(correio.enviados) == 1
+
+
+@pytest.fixture
+def servico():
+    """Um serviço de push de mentira, por HTTP: o caminho escolhe a resposta."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    pedidos = []
+
+    class Tratador(BaseHTTPRequestHandler):
+        def do_POST(self):
+            corpo = self.rfile.read(int(self.headers["Content-Length"]))
+            pedidos.append((self.path, {k.lower(): v for k, v in self.headers.items()}, corpo))
+            self.send_response(int(self.path[1:4]))
+            self.send_header("Location", "/201-outro")
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    servidor = HTTPServer(("127.0.0.1", 0), Tratador)
+    threading.Thread(target=servidor.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{servidor.server_port}", pedidos
+    servidor.shutdown()
+    servidor.server_close()
+
+
+@pytest.mark.parametrize(
+    "codigo, resultado",
+    [
+        (201, "ok"),
+        (404, "gone"),
+        (410, "gone"),
+        (307, "recusado"),
+        (403, "recusado"),
+        (429, "erro"),
+        (503, "erro"),
+    ],
+)
+def test_envio_de_verdade(servico, codigo, resultado):
+    url, pedidos = servico
+    enviar = criar_envio(gerar_chaves()[0], "mailto:t@x.com")
+    assert enviar(Inscricao(f"{url}/{codigo}", **CHAVES), '{"body": "Jiboia"}') == resultado
+    ((_, cabecalhos, corpo),) = pedidos  # um pedido só: não segue redirecionamento
+    assert cabecalhos["authorization"].startswith("vapid t=")
+    assert b"Jiboia" not in corpo
+
+
+def test_servico_fora_do_ar_e_erro_passageiro():
+    enviar = criar_envio(gerar_chaves()[0], "mailto:t@x.com")
+    assert enviar(Inscricao("http://127.0.0.1:1/x", **CHAVES), "{}") == "erro"

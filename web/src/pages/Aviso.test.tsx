@@ -49,6 +49,8 @@ it("se a hora não salva, volta para a anterior e avisa", async () => {
 it("desliga", async () => {
   vi.mocked(push.desligarPush).mockResolvedValue(undefined);
   abrir("ativo");
+  await screen.findByLabelText("Hora do aviso");
+  vi.mocked(push.estadoPush).mockResolvedValue({ estado: "inativo", chave: "AAAA" });
   await userEvent.click(await screen.findByRole("button", { name: "Desligar neste aparelho" }));
   expect(await screen.findByRole("button", { name: "Ligar aviso" })).toBeInTheDocument();
 });
@@ -70,4 +72,17 @@ it("falha ao ligar mostra o erro e deixa tentar de novo", async () => {
   await userEvent.click(await screen.findByRole("button", { name: "Ligar aviso" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Não deu para ligar o aviso. Tente de novo.");
   expect(screen.getByRole("button", { name: "Ligar aviso" })).toBeEnabled();
+});
+
+it("a hora pode ser escolhida antes de ligar", async () => {
+  abrir("inativo");
+  expect(await screen.findByLabelText("Hora do aviso")).toHaveValue("8");
+});
+
+it("ao voltar dos ajustes do aparelho, olha de novo", async () => {
+  abrir("bloqueado");
+  await screen.findByText(/ajustes do aparelho/);
+  vi.mocked(push.estadoPush).mockResolvedValue({ estado: "inativo", chave: "AAAA" });
+  document.dispatchEvent(new Event("visibilitychange"));
+  expect(await screen.findByRole("button", { name: "Ligar aviso" })).toBeInTheDocument();
 });
