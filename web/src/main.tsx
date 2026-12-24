@@ -1,6 +1,6 @@
 import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
 import { definirNavegacao } from "./api";
 import Aviso from "./pages/Aviso";
 import Cadastro from "./pages/Cadastro";
@@ -10,10 +10,12 @@ import PlantaForm from "./pages/PlantaForm";
 import { registrarServiceWorker } from "./push";
 import "./theme.css";
 
-/** Deixa o api.ts redirecionar pelo router, sem recarregar a página. */
+/** Deixa o api.ts redirecionar pelo router, sem recarregar a página, e abre cada tela do começo. */
 function LigarNavegacao() {
   const navegar = useNavigate();
   useEffect(() => definirNavegacao((para) => navegar(para, { replace: true })), [navegar]);
+  const { pathname } = useLocation();
+  useEffect(() => window.scrollTo(0, 0), [pathname]);
   return null;
 }
 

@@ -12,6 +12,7 @@ const jiboia: api.Planta = {
   apelido: "Jiboia da sala",
   forma: "pendente",
   especie: "Jiboia",
+  lugar: "varanda",
   dias_semana: [0, 3],
   proxima_em: "2026-12-28",
   estado: "bem",
@@ -45,6 +46,7 @@ it("o nome escolhe a forma e vira o apelido", async () => {
     apelido: "Zamioculca",
     especie: "Zamioculca",
     forma: "haste",
+    lugar: "varanda",
     dias_semana: [0, 3],
     ultima_rega: null,
   });
@@ -61,6 +63,15 @@ it("sem saber o nome, usa a forma escolhida", async () => {
       expect.objectContaining({ apelido: "Cacto", especie: null, forma: "cacto", dias_semana: [5] }),
     ),
   );
+});
+
+it("a planta nova começa no lugar que estava aberto", async () => {
+  render(
+    <MemoryRouter initialEntries={[{ pathname: "/planta/nova", state: { lugar: "cozinha" } }]}>
+      <PlantaForm />
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole("button", { name: "Cozinha" })).toHaveAttribute("aria-pressed", "true");
 });
 
 it("sem forma e sem dia, mostra o erro em cada campo e não envia", async () => {
@@ -80,12 +91,14 @@ it("editar carrega os dados e salva sem a última rega", async () => {
   expect(screen.queryByText(/última vez/)).not.toBeInTheDocument();
   await userEvent.clear(apelido);
   await userEvent.type(apelido, "Bia");
+  await clicar("button", "Quintal");
   await clicar("button", "Salvar");
   await waitFor(() =>
     expect(api.editarPlanta).toHaveBeenCalledWith(7, {
       apelido: "Bia",
       especie: "Jiboia",
       forma: "pendente",
+      lugar: "quintal",
       dias_semana: [0, 3],
     }),
   );

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import type { Forma, Planta } from "../api";
+import type { Forma, Lugar, Planta } from "../api";
 import { ALTURA, ceu, desenharCena, LARGURA } from "./cena";
 import { desenharPlanta } from "./pixel";
 
@@ -13,11 +13,12 @@ function Tela({ largura, altura, desenhar }: { largura: number; altura: number; 
   return <canvas ref={ref} width={largura} height={altura} aria-hidden="true" />;
 }
 
-export function Cena({ plantas, selecionada }: { plantas: Planta[]; selecionada: number | null }) {
+export function Cena(props: { lugar: Lugar; plantas: Planta[]; selecionada: number | null }) {
+  const { lugar, plantas, selecionada } = props;
   // Chave em texto: só redesenha quando muda algo visível.
-  const chave = JSON.stringify([plantas.map(({ forma, estado }) => ({ forma, estado })), selecionada]);
+  const chave = JSON.stringify([lugar, plantas.map(({ forma, estado }) => ({ forma, estado })), selecionada]);
   const desenhar = useCallback(
-    (c: CanvasRenderingContext2D) => desenharCena(c, ...(JSON.parse(chave) as [Planta[], number | null])),
+    (c: CanvasRenderingContext2D) => desenharCena(c, ...(JSON.parse(chave) as [Lugar, Planta[], number | null])),
     [chave],
   );
   return <Tela largura={LARGURA} altura={ALTURA} desenhar={desenhar} />;

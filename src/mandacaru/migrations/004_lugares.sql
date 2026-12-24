@@ -1,0 +1,1 @@
+ALTER TABLE plantas ADD COLUMN lugar TEXT NOT NULL DEFAULT 'varanda'

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -14,6 +14,7 @@ const planta = (id: number, mais: Partial<api.Planta> = {}): api.Planta => ({
   apelido: `Planta ${id}`,
   forma: "pendente",
   especie: null,
+  lugar: "varanda",
   dias_semana: [0, 3],
   proxima_em: "2026-12-28",
   estado: "bem",
@@ -63,26 +64,6 @@ it("falha ao regar avisa e a planta segue com sede", async () => {
 it("tocar em outra planta troca a conversa", async () => {
   abrir();
   await userEvent.click(await screen.findByRole("button", { name: "Planta 1, está bem" }));
-  expect(screen.getByRole("heading", { name: "Planta 1 está bem" })).toBeInTheDocument();
-});
-
-it("a sexta planta fica na segunda varanda", async () => {
-  vi.mocked(api.listarPlantas).mockResolvedValue([1, 2, 3, 4, 5, 6].map((n) => planta(n)));
-  abrir();
-  expect(await screen.findByText("Varanda 1 de 2")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /Planta 6/ })).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Próxima varanda" }));
-  expect(screen.getByText("Varanda 2 de 2")).toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "Planta 6 está bem" })).toBeInTheDocument();
-});
-
-it("se a planta da segunda varanda some, volta para a primeira", async () => {
-  const seis = [1, 2, 3, 4, 5, 6].map((n) => planta(n, n === 6 ? { estado: "sede" } : {}));
-  vi.mocked(api.listarPlantas).mockResolvedValueOnce(seis).mockResolvedValue(seis.slice(0, 5));
-  abrir();
-  await screen.findByText("Varanda 2 de 2");
-  document.dispatchEvent(new Event("visibilitychange"));
-  await waitFor(() => expect(screen.queryByText(/Varanda/)).not.toBeInTheDocument());
   expect(screen.getByRole("heading", { name: "Planta 1 está bem" })).toBeInTheDocument();
 });
 
@@ -137,16 +118,6 @@ it("planta apagada em outro aparelho some, com explicação", async () => {
   expect(screen.queryByText(/Jiboia/)).not.toBeInTheDocument();
 });
 
-it("avisa de outra planta com sede, mesmo em outra varanda", async () => {
-  const outras = [3, 4, 5].map((n) => planta(n));
-  const longe = planta(6, { apelido: "Zami", estado: "sede" });
-  vi.mocked(api.listarPlantas).mockResolvedValue([planta(1), comSede, ...outras, longe]);
-  abrir();
-  await userEvent.click(await screen.findByRole("button", { name: "Zami também está com sede" }));
-  expect(screen.getByText("Varanda 2 de 2")).toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "Zami está com sede" })).toBeInTheDocument();
-});
-
 it("apelido de 40 letras aparece inteiro", async () => {
   const apelido = "Ã".repeat(40);
   vi.mocked(api.listarPlantas).mockResolvedValue([planta(1, { apelido })]);
@@ -180,4 +151,84 @@ it("com o aviso desligado, o rodapé convida a ligar", async () => {
   vi.mocked(push.estadoPush).mockResolvedValue({ estado: "inativo", chave: "AAAA" });
   abrir();
   expect(await screen.findByRole("link", { name: "Ligar aviso" })).toHaveAttribute("href", "/aviso");
+});
+
+it("cada lugar com planta vira uma aba, com o seu título", async () => {
+  vi.mocked(api.listarPlantas).mockResolvedValue([planta(1), planta(2, { apelido: "Zami", lugar: "cozinha" })]);
+  abrir();
+  expect(await screen.findByRole("heading", { level: 1, name: "Varanda" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Sala|Quintal/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^Zami/ })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Cozinha" }));
+  expect(screen.getByRole("heading", { level: 1, name: "Cozinha" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Cozinha" })).toHaveAttribute("aria-current", "true");
+  expect(screen.getByRole("heading", { name: "Zami está bem" })).toBeInTheDocument();
+});
+
+it("com um lugar só, não há abas", async () => {
+  abrir();
+  await screen.findByRole("heading", { level: 1, name: "Varanda" });
+  expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+});
+
+it("a sexta planta do mesmo lugar abre outra página dele", async () => {
+  vi.mocked(api.listarPlantas).mockResolvedValue([1, 2, 3, 4, 5, 6].map((n) => planta(n, { lugar: "sala" })));
+  abrir();
+  await screen.findByRole("heading", { level: 1, name: "Sala" });
+  expect(screen.queryByRole("button", { name: /Planta 6/ })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Sala 2" }));
+  expect(screen.getByRole("heading", { name: "Planta 6 está bem" })).toBeInTheDocument();
+});
+
+it("se a última planta de um lugar some, volta para um lugar com planta", async () => {
+  const longe = planta(2, { lugar: "quintal", estado: "sede" });
+  vi.mocked(api.listarPlantas).mockResolvedValueOnce([planta(1), longe]).mockResolvedValue([planta(1)]);
+  abrir();
+  await screen.findByRole("heading", { level: 1, name: "Quintal" });
+  document.dispatchEvent(new Event("visibilitychange"));
+  expect(await screen.findByRole("heading", { level: 1, name: "Varanda" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Planta 1 está bem" })).toBeInTheDocument();
+});
+
+it("a aba diz onde há sede, e o aviso leva até a planta", async () => {
+  const longe = planta(6, { apelido: "Zami", estado: "sede", lugar: "cozinha" });
+  vi.mocked(api.listarPlantas).mockResolvedValue([comSede, longe]);
+  abrir();
+  expect(await screen.findByRole("button", { name: "Cozinha, tem planta com sede" })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Zami também está com sede" }));
+  expect(screen.getByRole("heading", { level: 1, name: "Cozinha" })).toBeInTheDocument();
+});
+
+it("a aba do lugar atual vem para a vista ao trocar de página", async () => {
+  const rolar = vi.fn();
+  Element.prototype.scrollIntoView = rolar;
+  vi.mocked(api.listarPlantas).mockResolvedValue([planta(1), planta(2, { lugar: "quintal" })]);
+  abrir();
+  await userEvent.click(await screen.findByRole("button", { name: "Quintal" }));
+  expect(rolar.mock.instances.at(-1)).toBe(screen.getByRole("button", { name: "Quintal" }));
+  // @ts-expect-error: o jsdom não tem scrollIntoView
+  delete Element.prototype.scrollIntoView;
+});
+
+it("planta de um lugar que esta tela não conhece aparece na varanda, não some", async () => {
+  vi.mocked(api.listarPlantas).mockResolvedValue([planta(1, { lugar: "sótão" as api.Lugar })]);
+  abrir();
+  expect(await screen.findByRole("heading", { level: 1, name: "Varanda" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Planta 1, está bem" })).toBeInTheDocument();
+});
+
+it("deslizar troca de lugar e para nas pontas", async () => {
+  vi.mocked(api.listarPlantas).mockResolvedValue([planta(1), planta(2, { lugar: "sala" })]);
+  abrir();
+  const titulo = await screen.findByRole("heading", { level: 1, name: "Varanda" });
+  const deslizar = (de: number, ate: number) => {
+    fireEvent.touchStart(titulo, { touches: [{ clientX: de }] });
+    fireEvent.touchEnd(titulo, { changedTouches: [{ clientX: ate }] });
+  };
+  deslizar(100, 300);
+  expect(titulo).toHaveTextContent("Varanda");
+  deslizar(300, 100);
+  expect(titulo).toHaveTextContent("Sala");
+  deslizar(300, 100);
+  expect(titulo).toHaveTextContent("Sala");
 });

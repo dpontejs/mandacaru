@@ -12,6 +12,9 @@ export const FORMAS = [
   "flor",
 ] as const;
 export type Forma = (typeof FORMAS)[number];
+/** Na ordem em que aparecem no jardim. */
+export const LUGARES = ["varanda", "sala", "cozinha", "quintal"] as const;
+export type Lugar = (typeof LUGARES)[number];
 export type Estado = "bem" | "sede";
 
 export interface Planta {
@@ -19,6 +22,7 @@ export interface Planta {
   apelido: string;
   forma: Forma;
   especie: string | null;
+  lugar: Lugar;
   /** 0 = segunda … 6 = domingo. */
   dias_semana: number[];
   /** AAAA-MM-DD */
@@ -31,6 +35,7 @@ export interface PlantaPatch {
   apelido: string;
   forma: Forma;
   especie: string | null;
+  lugar: Lugar;
   dias_semana: number[];
 }
 

@@ -29,6 +29,8 @@ Forma = Literal[
     "flor",
 ]
 
+Lugar = Literal["varanda", "sala", "cozinha", "quintal"]
+
 
 def dia_local(agora: datetime, fuso: str) -> date:
     return agora.astimezone(ZoneInfo(fuso)).date()
@@ -58,6 +60,7 @@ class PlantaIn(BaseModel):
     apelido: Apelido
     forma: Forma
     especie: Especie | None = None
+    lugar: Lugar = "varanda"
     dias_semana: Dias
     ultima_rega: date | None = None
 
@@ -68,6 +71,7 @@ class PlantaPatch(BaseModel):
     apelido: Apelido = ""
     forma: Forma = "pendente"
     especie: Especie | None = None
+    lugar: Lugar = "varanda"
     dias_semana: Dias = []
 
 
@@ -76,6 +80,7 @@ class PlantaOut(BaseModel):
     apelido: str
     forma: Forma
     especie: str | None
+    lugar: Lugar
     dias_semana: list[int]
     proxima_em: date
     estado: agenda.Estado
@@ -117,6 +122,7 @@ def _saida(db: sqlite3.Connection, p: sqlite3.Row, hoje: date) -> PlantaOut:
         apelido=p["apelido"],
         forma=p["forma"],
         especie=p["especie"],
+        lugar=p["lugar"],
         dias_semana=json.loads(p["dias_semana"]),
         proxima_em=proxima,
         estado=agenda.estado(proxima, hoje),
@@ -152,13 +158,15 @@ def criar(dados: PlantaIn, user_id: UserId, db: Db, hoje: Hoje) -> PlantaOut:
     proxima = agenda.primeira_data(dados.dias_semana, hoje, dados.ultima_rega == hoje)
     with _transacao(db):
         planta_id = db.execute(
-            "INSERT INTO plantas (user_id, apelido, forma, especie, dias_semana, proxima_em, criado_em) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO plantas "
+            "(user_id, apelido, forma, especie, lugar, dias_semana, proxima_em, criado_em) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 user_id,
                 dados.apelido,
                 dados.forma,
                 dados.especie,
+                dados.lugar,
                 json.dumps(dados.dias_semana),
                 proxima.isoformat(),
                 datetime.now(UTC).isoformat(),
@@ -182,9 +190,17 @@ def editar(planta_id: int, dados: PlantaPatch, user_id: UserId, db: Db, hoje: Ho
                 p["proxima_em"] = agenda.primeira_data(p["dias_semana"], hoje, regou).isoformat()
             p["dias_semana"] = json.dumps(p["dias_semana"])
         db.execute(
-            "UPDATE plantas SET apelido = ?, forma = ?, especie = ?, dias_semana = ?, proxima_em = ? "
-            "WHERE id = ?",
-            (p["apelido"], p["forma"], p["especie"], p["dias_semana"], p["proxima_em"], planta_id),
+            "UPDATE plantas SET apelido = ?, forma = ?, especie = ?, lugar = ?, dias_semana = ?, "
+            "proxima_em = ? WHERE id = ?",
+            (
+                p["apelido"],
+                p["forma"],
+                p["especie"],
+                p["lugar"],
+                p["dias_semana"],
+                p["proxima_em"],
+                planta_id,
+            ),
         )
     return _saida(db, _buscar(db, user_id, planta_id), hoje)
 

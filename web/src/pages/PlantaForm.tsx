@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router";
-import { apagarPlanta, ApiError, criarPlanta, editarPlanta, FORMAS, listarPlantas, type Forma } from "../api";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { apagarPlanta, ApiError, criarPlanta, editarPlanta, FORMAS, listarPlantas, LUGARES, type Forma, type Lugar } from "../api";
 import { Miniatura } from "../arte/Telas";
 import { diaAtras } from "../datas";
-import { ESPECIES, formaDaEspecie, ROTULOS } from "../especies";
+import { ESPECIES, formaDaEspecie, NOME_DO_LUGAR, ROTULOS } from "../especies";
 import { Botao, Caixa, Campo, Erro } from "../ui";
 import { mensagemDeErro } from "./Entrar";
 
@@ -19,11 +19,13 @@ const QUANDO: [Quando, string][] = [
 export default function PlantaForm() {
   const navegar = useNavigate();
   const { id: param } = useParams();
+  const { state } = useLocation() as { state: { lugar?: Lugar } | null };
   const id = param === undefined ? null : Number(param);
   const [pronta, setPronta] = useState(id === null);
   const [especie, setEspecie] = useState("");
   const [forma, setForma] = useState<Forma | null>(null);
   const [apelido, setApelido] = useState("");
+  const [lugar, setLugar] = useState<Lugar>(state?.lugar ?? "varanda");
   const [dias, setDias] = useState<number[]>([]);
   const [quando, setQuando] = useState<Quando>("nao_lembro");
   const [outraData, setOutraData] = useState("");
@@ -42,6 +44,7 @@ export default function PlantaForm() {
         if (!p) return navegar("/", { replace: true });
         setEspecie(p.especie ?? "");
         setForma(p.forma);
+        setLugar(p.lugar);
         setApelido(p.apelido);
         setDias(p.dias_semana);
         setPronta(true);
@@ -84,6 +87,7 @@ export default function PlantaForm() {
       apelido: apelido.trim() || especie.trim().slice(0, 40) || ROTULOS[forma].nome,
       especie: especie.trim() || null,
       forma,
+      lugar,
       dias_semana: dias,
     };
     const ultima_rega = { nao_lembro: null, hoje: diaAtras(0), ontem: diaAtras(1), outra: outraData }[quando];
@@ -140,6 +144,17 @@ export default function PlantaForm() {
             <Campo rotulo="Apelido (opcional)" dica="Como ela aparece no jardim" erro={campos.apelido}>
               <input maxLength={40} autoComplete="off" value={apelido} onChange={(e) => setApelido(e.target.value)} />
             </Campo>
+
+            <fieldset>
+              <legend>Onde ela fica?</legend>
+              <div className="opcoes">
+                {LUGARES.map((l) => (
+                  <Botao key={l} secundario aria-pressed={lugar === l} onClick={() => setLugar(l)}>
+                    {NOME_DO_LUGAR[l]}
+                  </Botao>
+                ))}
+              </div>
+            </fieldset>
 
             <fieldset>
               <legend>Em que dias você rega?</legend>

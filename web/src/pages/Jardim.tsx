@@ -1,14 +1,34 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { ApiError, desfazerRega, listarPlantas, regar, sair, type Planta } from "../api";
+import { ApiError, desfazerRega, listarPlantas, LUGARES, regar, sair, type Lugar, type Planta } from "../api";
 import { ALTURA, LARGURA, POR_CENA, POSICOES } from "../arte/cena";
 import { alturaDoVaso } from "../arte/pixel";
 import { Cena } from "../arte/Telas";
+import { NOME_DO_LUGAR } from "../especies";
 import { diaAtras, porExtenso } from "../datas";
 import { desligarPush, estadoPush, soltarAparelho } from "../push";
 import { Botao, Caixa, Erro } from "../ui";
 
 const ESTADO = { bem: "está bem", sede: "está com sede" };
+
+interface Pagina {
+  lugar: Lugar;
+  nome: string;
+  plantas: Planta[];
+}
+
+/** Uma página por lugar com planta; passou de POR_CENA no mesmo lugar, ele ganha outra ("Sala 2"). */
+function paginar(plantas: Planta[]): Pagina[] {
+  return LUGARES.flatMap((lugar) => {
+    // Lugar que esta versão da tela não conhece cai na varanda: planta nunca some do jardim.
+    const aqui = plantas.filter((p) => (LUGARES.includes(p.lugar) ? p.lugar : "varanda") === lugar);
+    return Array.from({ length: Math.ceil(aqui.length / POR_CENA) }, (_, i) => ({
+      lugar,
+      nome: NOME_DO_LUGAR[lugar] + (i ? ` ${i + 1}` : ""),
+      plantas: aqui.slice(i * POR_CENA, (i + 1) * POR_CENA),
+    }));
+  });
+}
 
 /** Depois de anotar, "Desfazer" aparece onde estava "Reguei": um toque duplo não pode cair nele. */
 const PAUSA_MS = 600;
@@ -65,14 +85,21 @@ export default function Jardim() {
   useEffect(() => void olharAviso(), [olharAviso]);
 
   const lista = plantas ?? [];
-  // Sem escolha, ou se a escolhida sumiu, fala a primeira com sede. A varanda sai da planta, então nunca
-  // fica numa varanda vazia.
-  const planta = lista.find((p) => p.id === escolhida) ?? lista.find((p) => p.estado === "sede") ?? lista[0];
-  const indice = planta ? lista.indexOf(planta) : 0;
+  const paginas = paginar(lista);
+  // Sem escolha, ou se a escolhida sumiu, fala a primeira com sede. A página sai da planta, então o jardim
+  // nunca abre num lugar vazio.
+  const planta = lista.find((p) => p.id === escolhida) ?? lista.find((p) => p.estado === "sede") ?? paginas[0]?.plantas[0];
+  const pagina = paginas.find((g) => g.plantas.includes(planta!));
+  const lugar = pagina?.lugar ?? "varanda";
+  const visiveis = pagina?.plantas ?? [];
   const outraComSede = lista.find((p) => p.estado === "sede" && p !== planta);
-  const varanda = Math.floor(indice / POR_CENA);
-  const varandas = Math.ceil(lista.length / POR_CENA);
-  const naVaranda = lista.slice(varanda * POR_CENA, (varanda + 1) * POR_CENA);
+
+  const abaAtual = useRef<HTMLButtonElement>(null);
+  const nomeDaPagina = pagina?.nome;
+  useEffect(() => {
+    // `?.()`: o jsdom não tem scrollIntoView.
+    abaAtual.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [nomeDaPagina]);
 
   function escolher(p: Planta) {
     setEscolhida(p.id);
@@ -81,7 +108,8 @@ export default function Jardim() {
   }
 
   function irPara(v: number) {
-    if (v >= 0 && v < varandas) escolher(lista[v * POR_CENA]);
+    const { plantas } = paginas[v] ?? { plantas: [] };
+    if (plantas.length > 0) escolher(plantas.find((p) => p.estado === "sede") ?? plantas[0]);
   }
 
   async function anotar(acao: (id: number) => Promise<Planta>, id: number) {
@@ -121,16 +149,16 @@ export default function Jardim() {
   return (
     <main className="jardim">
       <div
-        className="cena"
+        className={`cena cena--${lugar}`}
         onTouchStart={(e) => (toque.current = e.touches[0].clientX)}
         onTouchEnd={(e) => {
           const dx = e.changedTouches[0].clientX - toque.current;
-          if (Math.abs(dx) > 50) irPara(varanda + (dx < 0 ? 1 : -1));
+          if (Math.abs(dx) > 50) irPara(paginas.indexOf(pagina!) + (dx < 0 ? 1 : -1));
         }}
       >
         <div className="cena__quadro">
-          <Cena plantas={naVaranda} selecionada={planta ? indice % POR_CENA : null} />
-          {naVaranda.map((p, i) => {
+          <Cena lugar={lugar} plantas={visiveis} selecionada={planta ? visiveis.indexOf(planta) : null} />
+          {visiveis.map((p, i) => {
             const { x, y, escala } = POSICOES[i];
             const topo = y - 74 * escala;
             return (
@@ -152,19 +180,30 @@ export default function Jardim() {
           })}
         </div>
         <header className="cena__titulo">
-          <h1>Mandacaru</h1>
+          <h1>{pagina?.nome ?? "Mandacaru"}</h1>
           <p>{porExtenso(diaAtras(0))}</p>
         </header>
       </div>
 
       <div className="conversa">
-        {varandas > 1 && (
-          <nav className="varandas" aria-label="Varandas">
-            <Seta para="esquerda" rotulo="Varanda anterior" desligada={varanda === 0} ir={() => irPara(varanda - 1)} />
-            <span>
-              Varanda {varanda + 1} de {varandas}
-            </span>
-            <Seta para="direita" rotulo="Próxima varanda" desligada={varanda === varandas - 1} ir={() => irPara(varanda + 1)} />
+        {paginas.length > 1 && (
+          <nav className="lugares" aria-label="Lugares da casa">
+            {paginas.map((g, i) => {
+              const sede = g.plantas.some((p) => p.estado === "sede");
+              return (
+                <button
+                  key={g.nome}
+                  ref={g === pagina ? abaAtual : undefined}
+                  type="button"
+                  aria-label={sede ? `${g.nome}, tem planta com sede` : g.nome}
+                  aria-current={g === pagina}
+                  onClick={() => irPara(i)}
+                >
+                  {g.nome}
+                  {sede && <Gota />}
+                </button>
+              );
+            })}
           </nav>
         )}
         <Caixa>
@@ -234,7 +273,7 @@ export default function Jardim() {
           )}
         </Caixa>
         <div className="rodape">
-          {lista.length > 0 && <Link to="/planta/nova">Adicionar planta</Link>}
+          {lista.length > 0 && <Link to="/planta/nova" state={{ lugar }}>Adicionar planta</Link>}
           <Link to="/aviso">{avisoDesligado ? "Ligar aviso" : "Aviso"}</Link>
           <button type="button" onClick={() => void encerrar()}>
             Sair
@@ -245,16 +284,10 @@ export default function Jardim() {
   );
 }
 
-function Seta(props: { para: "esquerda" | "direita"; rotulo: string; desligada: boolean; ir: () => void }) {
+function Gota() {
   return (
-    <button type="button" className="seta" aria-label={props.rotulo} disabled={props.desligada} onClick={props.ir}>
-      <svg viewBox="0 0 5 7" width="15" height="21" shapeRendering="crispEdges" aria-hidden="true">
-        <path
-          fill="currentColor"
-          transform={props.para === "esquerda" ? "matrix(-1 0 0 1 5 0)" : undefined}
-          d="M0 0h2v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-2v-1h1v-1h1v-1h1v-1h-1v-1h-1v-1h-1z"
-        />
-      </svg>
-    </button>
+    <svg viewBox="0 0 5 7" width="10" height="14" shapeRendering="crispEdges" aria-hidden="true">
+      <path fill="#8fd0ee" d="M2 0h1v2h1v1h1v3h-1v1h-3v-1h-1v-3h1v-1h1z" />
+    </svg>
   );
 }
