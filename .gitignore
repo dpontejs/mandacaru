@@ -1,9 +1,15 @@
 .superpowers/
+.omc/
+.claude/worktrees/
 .venv/
 __pycache__/
 .pytest_cache/
 .ruff_cache/
+.env
+*.db
+*.db-*
+/data/
 node_modules/
 web/dist/
-data/
-.env
+*.tsbuildinfo
+.next-version
