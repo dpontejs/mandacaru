@@ -1,0 +1,23 @@
+# Desenvolvimento local da imagem: docker compose up --build
+services:
+  mandacaru:
+    build: .
+    env_file: .env
+    environment:
+      COOKIE_SECURE: "false"
+      # O .env aponta para data/, que só existe fora do contêiner.
+      DB_PATH: /data/mandacaru.db
+    ports:
+      - "8000:8000"
+    volumes:
+      - mandacaru_data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  mandacaru_data:

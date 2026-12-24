@@ -1,0 +1,447 @@
+/* Sistema visual em DESIGN.md. */
+@font-face {
+  font-family: "Pixelify Sans";
+  src: url("/fonts/pixelify-sans-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Chivo";
+  src: url("/fonts/chivo-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --noite: #241a35;
+  --cal: #fff3dc;
+  --papel: #fbe9cf;
+  --tinta: #2a1b33;
+  --tinta-suave: #6a4a5c;
+  --folha: #2f6b4a;
+  --folha-escura: #245539;
+  --barro: #ecd1a8;
+  --barro-medio: #e2c08d;
+  --erro: #97262b;
+  --f-pixel: "Pixelify Sans", ui-monospace, monospace;
+  --f-texto: "Chivo", system-ui, sans-serif;
+  --topo: env(safe-area-inset-top, 0px);
+  --baixo: env(safe-area-inset-bottom, 0px);
+  /* Canto em degrau de 3 px. */
+  --degrau: polygon(
+    0 3px, 3px 3px, 3px 0,
+    calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px,
+    100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%,
+    3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px)
+  );
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  min-height: 100dvh;
+}
+body {
+  margin: 0;
+  background: var(--noite);
+  color: var(--cal);
+  font: 1rem/1.45 var(--f-texto);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+h1,
+h2,
+p,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+h1,
+h2 {
+  font: 500 1.6rem/1.1 var(--f-pixel);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+::selection {
+  background: #ffb84d;
+  color: var(--tinta);
+}
+:focus-visible {
+  outline: 3px solid var(--cal);
+  outline-offset: 2px;
+}
+.caixa :focus-visible {
+  outline-color: var(--tinta);
+}
+
+.caixa {
+  background: var(--papel);
+  color: var(--tinta);
+  padding: 20px;
+  clip-path: polygon(
+    0 9px, 3px 9px, 3px 3px, 9px 3px, 9px 0,
+    calc(100% - 9px) 0, calc(100% - 9px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 9px, 100% 9px,
+    100% calc(100% - 9px), calc(100% - 3px) calc(100% - 9px), calc(100% - 3px) calc(100% - 3px),
+    calc(100% - 9px) calc(100% - 3px), calc(100% - 9px) 100%,
+    9px 100%, 9px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 9px), 0 calc(100% - 9px)
+  );
+}
+.caixa a {
+  color: var(--folha-escura);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+.botao {
+  border: 0;
+  background: var(--folha);
+  color: #fff;
+  font: 500 1.2rem/1.1 var(--f-pixel);
+  min-height: 46px;
+  padding: 10px 18px;
+  clip-path: var(--degrau);
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.botao:hover {
+  background: var(--folha-escura);
+}
+/* O recorte do canto cortaria um contorno externo. */
+.botao:focus-visible {
+  outline-offset: -6px;
+}
+.caixa .botao:not(.botao--barro):focus-visible,
+.caixa .botao[aria-pressed="true"]:focus-visible {
+  outline-color: #fff;
+}
+.botao:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.botao--barro {
+  background: var(--barro);
+  color: var(--tinta);
+}
+.botao--barro:hover {
+  background: var(--barro-medio);
+}
+.botao[aria-pressed="true"] {
+  background: var(--tinta);
+  color: #fff;
+}
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.formulario {
+  display: grid;
+  gap: 18px;
+  margin-top: 18px;
+}
+.campo {
+  display: grid;
+  gap: 6px;
+}
+.campo__rotulo {
+  font-weight: 650;
+}
+.campo__dica {
+  color: var(--tinta-suave);
+  font-size: 0.9rem;
+  margin-top: -4px;
+}
+.campo input {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  background: #fffaf0;
+  border: 3px solid var(--tinta);
+  border-radius: 0;
+  caret-color: var(--folha);
+}
+.campo input[aria-invalid="true"] {
+  border-color: var(--erro);
+}
+.erro {
+  color: var(--erro);
+  font-weight: 600;
+}
+
+.entrada {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: calc(32px + var(--topo)) 12px calc(24px + var(--baixo));
+}
+.entrada__nome {
+  font-size: 2.6rem;
+  margin: 0 8px 4px;
+}
+.entrada__lema {
+  margin: 0 8px 24px;
+}
+.entrada__troca {
+  margin-top: 18px;
+}
+
+.botao--erro {
+  background: var(--erro);
+}
+.botao--erro:hover {
+  background: #7a1d22;
+}
+a.botao {
+  display: inline-flex;
+  align-items: center;
+}
+.caixa a.botao {
+  color: #fff;
+  font-weight: 500;
+}
+.caixa a.botao--barro {
+  color: var(--tinta);
+}
+
+/* ---------- jardim ---------- */
+.jardim {
+  width: min(100%, 520px);
+  margin: 0 auto;
+}
+/* Em tela baixa a cena encolhe para a conversa caber junto: corta primeiro o piso vazio, depois o céu. */
+.cena {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 130 / 200;
+  max-height: max(62dvh, 440px);
+  width: 100%;
+  container-type: size;
+}
+.cena__quadro {
+  position: absolute;
+  inset: auto 0 calc(-1 * clamp(0px, 153.85cqw - 100cqh, 11.5cqw));
+}
+.cena canvas {
+  width: 100%;
+}
+.cena__planta {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.cena__titulo {
+  position: absolute;
+  inset: calc(16px + var(--topo)) 20px auto;
+  pointer-events: none;
+}
+.cena__titulo h1 {
+  font-size: 2.1rem;
+}
+@media (max-height: 760px) and (max-width: 899px) {
+  .cena__titulo h1 {
+    font-size: 1.5rem;
+    /* Contorno em pixel: aqui o título passa por cima das folhas. */
+    text-shadow: 2px 0 var(--noite), -2px 0 var(--noite), 0 2px var(--noite), 0 -2px var(--noite);
+  }
+  .cena__titulo p {
+    display: none;
+  }
+}
+.conversa {
+  position: relative;
+  margin-top: -10px;
+  padding: 0 12px calc(16px + var(--baixo));
+}
+.conversa .caixa p {
+  margin-top: 6px;
+}
+.conversa .erro {
+  display: block;
+  margin-top: 8px;
+}
+.conversa .erro + .botao {
+  margin-top: 8px;
+}
+h2:focus {
+  outline: none;
+}
+.tambem {
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--folha-escura);
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+.varandas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 14px;
+}
+.seta {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--cal);
+}
+.seta:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.rodape {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 8px 0;
+}
+.rodape a,
+.rodape button,
+.pagina__voltar {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cal);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (min-width: 900px) {
+  .jardim {
+    width: auto;
+    min-height: 100dvh;
+    display: grid;
+    grid-template-columns: min(520px, (100dvh - 48px) * 0.65) 380px;
+    gap: 32px;
+    align-items: center;
+    justify-content: center;
+  }
+  .cena {
+    max-height: none;
+  }
+  .conversa {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+/* ---------- formulário da planta ---------- */
+.pagina {
+  max-width: 544px;
+  margin: 0 auto;
+  padding: calc(8px + var(--topo)) 12px calc(24px + var(--baixo));
+}
+.pagina__voltar {
+  margin-left: 8px;
+}
+legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 650;
+}
+fieldset {
+  min-width: 0;
+}
+fieldset .erro {
+  display: block;
+  margin-top: 8px;
+}
+fieldset .campo {
+  margin-top: 10px;
+}
+.formas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.forma {
+  position: relative;
+  display: grid;
+  align-content: start;
+  background: var(--barro);
+  padding: 4px 4px 8px;
+  text-align: center;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.forma input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.forma canvas {
+  width: 100%;
+}
+.forma__nome {
+  margin-top: 6px;
+  font-weight: 650;
+  font-size: 0.95rem;
+}
+.forma__exemplos {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.forma:hover {
+  background: var(--barro-medio);
+}
+.forma:has(:checked) {
+  background: var(--tinta);
+  color: #fff;
+}
+.forma:has(:focus-visible) {
+  outline: 3px solid var(--tinta);
+  outline-offset: 2px;
+}
+.opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.opcoes .botao {
+  padding-inline: 12px;
+}
+.apagar {
+  margin-top: 28px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
