@@ -16,11 +16,11 @@ Lembrar de regar na hora certa e mostrar, pela aparência da planta, se ela prec
 
 ## Fora de escopo
 
-- Prêmios, sequências, coleção. Fotos, histórico em tela, identificação por foto, IA e fichas por espécie (fatia 2). Sensor e bomba (fatia 3). Cômodos, uso offline e recuperação de senha.
+- Prêmios, sequências, coleção. Fotos, histórico em tela, identificação por foto, IA e fichas por espécie (fatia 2). Sensor e bomba (fatia 3). Uso offline e recuperação de senha.
 
 ## Como funciona
 
-- **Jardim (tela inicial):** varanda ao entardecer, 5 plantas por cena; a 6ª abre outra cena ao lado (deslizar ou setas). Tocar na planta mostra a fala e as ações na caixa de diálogo. Sem plantas: varanda vazia e "Adicionar planta".
+- **Jardim (tela inicial):** cada planta fica num lugar da casa (varanda, sala, cozinha ou quintal), com cenário próprio; abas ou deslizar trocam de lugar, com uma gota onde há sede. Cabem 5 por cena; a 6ª no mesmo lugar abre outra página. Tocar na planta mostra a fala e as ações na caixa de diálogo. Sem plantas: varanda vazia e "Adicionar planta".
 - **Planta:** apelido, **forma** (obrigatória, escolhida pelo desenho), espécie (opcional), última rega (ou "não lembro") e modo. Pode ser editada e apagada, com confirmação.
 - **Formas (9, cada uma com desenho próprio):** pendente (jiboia, hera), samambaia, folha em pé (espada-de-são-jorge), folha grande (costela-de-adão), haste com folhinhas (zamioculca, árvore-da-felicidade), tempero (manjericão, hortelã, alecrim), cacto (mandacaru), suculenta (babosa, echeveria), com flor (orquídea, violeta, lírio-da-paz, antúrio). Digitar um nome da lista já escolhe a forma; quem não sabe o nome toca em "Não sei o nome" e escolhe a mais parecida.
 - **Modo simples:** dias da semana + "Reguei". Regou: a próxima é o primeiro dia marcado depois de hoje. "Algo estranho?" abre a checagem.

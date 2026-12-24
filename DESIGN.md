@@ -43,6 +43,8 @@ components:
 ## Overview
 Uma varanda de casa nordestina no fim da tarde: mureta caiada, ladrilho hidráulico, vasos de barro e a serra ao fundo. O jardim ocupa a tela, e uma caixa de diálogo clara, de jogo antigo, fala da planta escolhida.
 
+Cada lugar da casa tem um cenário visto de frente. Todo vaso fica apoiado: três sobre a mureta ou o móvel, dois embaixo, no chão junto da parede ou numa prateleira. Vaso solto no meio do piso parece flutuar.
+
 ## Colors
 O fundo do app é **noite**. Só a cena usa as cores do céu. Tudo o que se lê fica em **papel** com texto **tinta**. **Folha** é a cor da ação principal, uma por tela; **barro** é a ação secundária; **erro** só para erro.
 

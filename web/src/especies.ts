@@ -1,4 +1,11 @@
-import type { Forma } from "./api";
+import type { Forma, Lugar } from "./api";
+
+export const NOME_DO_LUGAR: Record<Lugar, string> = {
+  varanda: "Varanda",
+  sala: "Sala",
+  cozinha: "Cozinha",
+  quintal: "Quintal",
+};
 
 export const ROTULOS: Record<Forma, { nome: string; exemplos: string }> = {
   pendente: { nome: "Pendente", exemplos: "jiboia, hera" },

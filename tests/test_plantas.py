@@ -7,7 +7,13 @@ from mandacaru import plantas
 from mandacaru.db import connect
 
 QUINTA = date(2026, 12, 24)
-NOVA = {"apelido": "Jiboia da sala", "forma": "pendente", "especie": "Jiboia", "dias_semana": [0, 3]}
+NOVA = {
+    "apelido": "Jiboia da sala",
+    "forma": "pendente",
+    "especie": "Jiboia",
+    "lugar": "sala",
+    "dias_semana": [0, 3],
+}
 
 
 @pytest.fixture
@@ -102,6 +108,7 @@ def test_ultima_rega_futura_da_422(ana):
         {"apelido": "   "},
         {"apelido": "x" * 41},
         {"forma": "arvore"},
+        {"lugar": "garagem"},
         {"dias_semana": []},
         {"dias_semana": [7]},
         {"dias_semana": [1, 1]},
@@ -178,3 +185,10 @@ def test_desfazer_depois_de_mudar_os_dias_segue_os_dias_novos(ana):
     ana.post(f"/api/plantas/{p['id']}/regas")
     ana.patch(f"/api/plantas/{p['id']}", json={"dias_semana": [4]})
     assert ana.delete(f"/api/plantas/{p['id']}/regas/ultima").json()["proxima_em"] == "2026-12-25"
+
+
+def test_sem_lugar_fica_na_varanda_e_da_para_mudar(ana):
+    r = ana.post("/api/plantas", json={k: v for k, v in NOVA.items() if k != "lugar"}).json()
+    assert r["lugar"] == "varanda"
+    mudada = ana.patch(f"/api/plantas/{r['id']}", json={"lugar": "quintal"}).json()
+    assert (mudada["lugar"], mudada["proxima_em"]) == ("quintal", r["proxima_em"])

@@ -233,10 +233,20 @@ a.botao {
 .cena {
   position: relative;
   overflow: hidden;
-  aspect-ratio: 130 / 200;
-  max-height: max(62dvh, 440px);
+  /* No app instalado do iPhone a cena passa por baixo da barra de status: soma essa altura, em cor lisa. */
+  height: calc(min(153.85vw, 800px, max(63dvh, 440px)) + var(--topo));
   width: 100%;
   container-type: size;
+}
+.cena--varanda,
+.cena--quintal {
+  background: #3a2a5c;
+}
+.cena--sala {
+  background: #2c5560;
+}
+.cena--cozinha {
+  background: #7a3b38;
 }
 .cena__quadro {
   position: absolute;
@@ -257,17 +267,13 @@ a.botao {
   pointer-events: none;
 }
 .cena__titulo h1 {
-  font-size: 2.1rem;
+  font-size: 1.9rem;
+  /* Contorno em pixel: planta alta à esquerda passa por trás do título. */
+  text-shadow: 2px 0 var(--noite), -2px 0 var(--noite), 0 2px var(--noite), 0 -2px var(--noite);
 }
-@media (max-height: 760px) and (max-width: 899px) {
-  .cena__titulo h1 {
-    font-size: 1.5rem;
-    /* Contorno em pixel: aqui o título passa por cima das folhas. */
-    text-shadow: 2px 0 var(--noite), -2px 0 var(--noite), 0 2px var(--noite), 0 -2px var(--noite);
-  }
-  .cena__titulo p {
-    display: none;
-  }
+/* No celular a data cairia sobre as folhas; ela só aparece onde há céu de sobra. */
+.cena__titulo p {
+  display: none;
 }
 .conversa {
   position: relative;
@@ -301,24 +307,30 @@ h2:focus {
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
 }
-.varandas {
+.lugares {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 14px;
+  gap: 4px;
+  overflow-x: auto;
+  padding-top: 12px;
 }
-.seta {
-  width: 46px;
-  height: 46px;
-  display: grid;
-  place-items: center;
+.lugares button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
   border: 0;
+  border-bottom: 3px solid transparent;
   background: none;
   color: var(--cal);
 }
-.seta:disabled {
-  opacity: 0.35;
-  cursor: default;
+.lugares button[aria-current="true"] {
+  border-color: var(--cal);
+  font-weight: 650;
+}
+.lugares button:focus-visible {
+  outline-offset: -3px;
 }
 .rodape {
   display: flex;
@@ -349,8 +361,12 @@ h2:focus {
     align-items: center;
     justify-content: center;
   }
+  .cena__titulo p {
+    display: block;
+  }
   .cena {
-    max-height: none;
+    height: auto;
+    aspect-ratio: 130 / 200;
   }
   .conversa {
     margin: 0;
