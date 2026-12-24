@@ -1,3 +1,30 @@
 # Mandacaru
 
-Lembrete de rega com um jardim em pixel art: cada planta muda de aparência quando precisa de água.
+Lembrete de rega com um jardim em pixel art: a planta que está com sede murcha na tela.
+
+![As nove formas de planta, bem e com sede, e duas varandas](docs/arte/formas.png)
+
+Na música de Luiz Gonzaga, o mandacaru que floresce na seca é sinal de que a chuva vem. O app faz o mesmo papel: avisa a hora da água.
+
+## O que já faz
+
+- Plantas escolhidas pela aparência: quem não sabe o nome escolhe a mais parecida entre nove formas.
+- Dias fixos de rega por planta, "Reguei" e "Desfazer".
+- Varandas com cinco plantas cada, desenhadas por código, sem arquivos de imagem.
+- Instalável no celular (PWA), com conta por convite.
+
+A seguir: aviso no celular e checagem guiada da terra e das folhas. O design está em [`docs/features/01-jardim-e-lembrete.md`](docs/features/01-jardim-e-lembrete.md); as decisões, em [`docs/adr`](docs/adr); o sistema visual, em [`DESIGN.md`](DESIGN.md).
+
+## Como rodar
+
+```bash
+make install
+cp .env.example .env        # preencha SESSION_SECRET e INVITE_CODE
+make dev                    # API em :8000 e telas em :5173
+make test                   # servidor e telas, em paralelo
+docker compose up --build   # a imagem de produção, local
+```
+
+## Fontes tipográficas
+
+Pixelify Sans e Chivo, sob a SIL Open Font License ([licenças](web/public/fonts/LICENSES.txt)).
