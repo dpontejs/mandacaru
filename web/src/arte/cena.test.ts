@@ -61,3 +61,8 @@ it("quem espera checagem ganha um balão; a encharcada, água no pé do vaso", (
   expect(novas(cores("checar"))).toContain("#fffaf0");
   expect(novas(cores("encharcada"))).toContain("#8fd0ee");
 });
+
+it("estado que esta versão não conhece desenha a planta bem, em vez de derrubar o app", () => {
+  const { c } = papel();
+  expect(() => desenharCena(c, "sala", [{ forma: "haste", estado: "futuro" as "bem" }], null)).not.toThrow();
+});

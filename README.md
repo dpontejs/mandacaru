@@ -4,6 +4,8 @@ Lembrete de rega com um jardim em pixel art: a planta que está com sede murcha 
 
 ![No computador, a casa inteira aberta, com quem está com sede e as próximas regas](docs/arte/computador.png)
 
+![A checagem guiada: o app pergunta da terra e das folhas e explica o que fazer](docs/arte/checagem.png)
+
 ![Os quatro lugares da casa, vazios e com plantas](docs/arte/comodos.png)
 
 ![As nove formas de planta, bem e com sede, e duas varandas](docs/arte/formas.png)

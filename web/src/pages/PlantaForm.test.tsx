@@ -63,7 +63,7 @@ it("sem saber o nome, usa a forma escolhida e o app guia a rega", async () => {
   await clicar("button", "Colocar na varanda");
   await waitFor(() =>
     expect(api.criarPlanta).toHaveBeenCalledWith(
-      expect.objectContaining({ apelido: "Cacto", especie: null, forma: "cacto", modo: "guiado", dias_semana: [] }),
+      expect.objectContaining({ apelido: "Cacto", especie: null, forma: "cacto", modo: "guiado" }),
     ),
   );
 });
@@ -107,6 +107,15 @@ it("editar carrega os dados e salva sem a última rega", async () => {
       dias_semana: [0, 3],
     }),
   );
+});
+
+it("editar no modo guiado não apaga os dias fixos guardados", async () => {
+  vi.mocked(api.listarPlantas).mockResolvedValue([{ ...jiboia, modo: "guiado", intervalo_dias: 7 }]);
+  vi.mocked(api.editarPlanta).mockClear().mockResolvedValue(jiboia);
+  abrir("/planta/7");
+  await userEvent.click(await screen.findByRole("button", { name: "Salvar" }));
+  await waitFor(() => expect(api.editarPlanta).toHaveBeenCalled());
+  expect(vi.mocked(api.editarPlanta).mock.calls[0][1]).not.toHaveProperty("dias_semana");
 });
 
 it("apagar pede confirmação", async () => {

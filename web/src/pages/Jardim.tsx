@@ -173,7 +173,9 @@ export default function Jardim() {
     // Ao girar o tablet a pessoa pode estar digitando: o foco dela fica onde está.
     if (!gaveta.current?.contains(document.activeElement)) gaveta.current?.focus();
     const aoTeclar = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !mexeu.current) navegar("/");
+      // Sem formulário na gaveta (o resultado de uma checagem) não há o que perder.
+      const formulario = gaveta.current?.querySelector("form");
+      if (e.key === "Escape" && !(mexeu.current && formulario)) navegar("/");
     };
     document.addEventListener("keydown", aoTeclar);
     return () => {

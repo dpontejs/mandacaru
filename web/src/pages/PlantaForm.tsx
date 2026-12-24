@@ -105,7 +105,8 @@ export default function PlantaForm() {
       forma,
       lugar,
       modo,
-      dias_semana: modo === "simples" ? dias : [],
+      // No modo guiado os dias não vão: o servidor guarda os antigos para quem voltar aos dias fixos.
+      ...(modo === "simples" && { dias_semana: dias }),
     };
     const ultima_rega = { nao_lembro: null, hoje: diaAtras(0), ontem: diaAtras(1), outra: outraData }[quando];
     void executar(async () => {

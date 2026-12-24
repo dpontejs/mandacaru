@@ -674,6 +674,9 @@ fieldset .campo {
   opacity: 0;
   cursor: pointer;
 }
+fieldset > .campo__dica {
+  margin-bottom: 8px;
+}
 .modo .campo__dica {
   margin-top: 8px;
 }

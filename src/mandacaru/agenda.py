@@ -44,6 +44,10 @@ class Agenda(NamedTuple):
     intervalo: int | None
 
 
+def dias_de_espera(modo: Modo, intervalo: int | None) -> int:
+    return min(ESPERA, intervalo) if modo == "guiado" and intervalo is not None else ESPERA
+
+
 def depois_da_checagem(
     agenda: Agenda,
     terra: Terra,
@@ -52,17 +56,22 @@ def depois_da_checagem(
     modo: Modo,
     dias: list[int],
     ultima_rega: date | None,
+    ja_achou_seca: bool,
 ) -> Agenda:
+    """`ja_achou_seca`: outra checagem, desde a última rega, já encontrou a terra seca."""
     proxima, intervalo = agenda
     avaliacao = avaliar(terra, folhas)
     guiado = modo == "guiado" and intervalo is not None
-    espera = min(ESPERA, intervalo) if guiado else ESPERA
+    espera = dias_de_espera(modo, intervalo)
     aprende = guiado and ultima_rega is not None
     desde = (hoje - ultima_rega).days if aprende else 0
 
     if avaliacao.regar:
-        if aprende and folhas != "normais":
-            intervalo = max(1, min(intervalo, desde) - 1)
+        # Cada rega ensina uma vez só. Achar a terra seca muito depois do dia mostra que a pessoa esqueceu, e
+        # não que o intervalo é longo; no próprio dia da rega, que a água não entrou na terra.
+        if aprende and not ja_achou_seca and 0 < desde <= intervalo + ESPERA:
+            # Secou antes da hora: o intervalo vai até ali. Se já murchou, um dia a menos.
+            intervalo = max(1, min(intervalo, desde) - (folhas != "normais"))
         return Agenda(min(proxima, hoje), intervalo)
 
     if aprende:

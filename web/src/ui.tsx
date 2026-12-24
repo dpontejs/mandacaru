@@ -38,12 +38,15 @@ export function Escolha<T extends string>(props: {
   opcoes: readonly (readonly [T, string])[];
   valor: T | null;
   mudar: (valor: T) => void;
+  dica?: string;
   erro?: string;
+  desligada?: boolean;
 }) {
   const nome = useId();
   return (
-    <fieldset>
+    <fieldset disabled={props.desligada}>
       <legend>{props.pergunta}</legend>
+      {props.dica && <p className="campo__dica">{props.dica}</p>}
       <div className="opcoes">
         {props.opcoes.map(([valor, rotulo]) => (
           <label key={valor} className="opcao">

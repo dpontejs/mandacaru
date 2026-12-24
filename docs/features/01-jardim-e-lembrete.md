@@ -27,7 +27,7 @@ Lembrar de regar na hora certa e mostrar, pela aparência da planta, se ela prec
 - **Modo simples:** dias da semana + "Reguei". Regou: a próxima é o primeiro dia marcado depois de hoje. "Algo estranho?" abre a checagem.
 - **Modo guiado (o padrão das plantas novas, porque as quatro fontes desaconselham regar por calendário):** intervalo em dias, inicial 7 (cacto e suculenta 14, tempero 2; palpites meus, a checagem corrige). No dia, o app pede a checagem; "Já reguei" fica como ação secundária. Dá para checar antes do dia.
 - **Primeira data:** no simples, o primeiro dia marcado a partir de hoje (depois de hoje, se regou hoje). No guiado, última rega + intervalo, nunca antes de hoje; "não lembro" vence hoje.
-- **Editar a agenda** recalcula a data pela mesma regra, mas não mexe em planta pendente nem em espera pedida por checagem.
+- **Editar a agenda** recalcula a data pela mesma regra, mas não mexe em planta pendente nem em espera por excesso; depois de uma checagem com terra úmida, respeita a espera. Trocar a forma antes da primeira checagem refaz o intervalo inicial.
 - **Desfazer:** se o último evento é a rega de hoje, "Desfazer" apaga esse evento e volta a data anterior (guardada no evento).
 - **Atrasada** continua pendente até a pessoa agir; nada é remarcado sozinho.
 - **Aparência (`estado`), calculada e nunca gravada:** `encharcada` se a última checagem, posterior à última rega, sugeriu excesso e a próxima data não chegou; `checar` (balão sobre a planta) se venceu e é modo guiado **ou** a última checagem sugeriu excesso; `sede` se venceu e é modo simples, ou se a última checagem deu terra seca; senão `bem`. Ou seja, depois de um excesso, nem o modo simples manda regar sem checar a terra de novo.
@@ -40,7 +40,8 @@ Lembrar de regar na hora certa e mostrar, pela aparência da planta, se ela prec
 
 - **Esperar com suspeita de excesso** marca nova checagem para hoje + espera, nos dois modos. Espera = `min(3, intervalo)` dias, ou 3 no simples.
 - **Esperar sem suspeita** nunca antecipa: a próxima é a maior entre a atual e hoje + espera (no simples, o primeiro dia marcado a partir daí).
-- **Aprendizado (só no guiado, de 1 a 30 dias, e só se a última rega é conhecida):** esperar → `intervalo = max(intervalo, dias desde a rega + espera)`; seca com folhas ruins → `max(1, min(intervalo, dias desde a rega) - 1)`; seca com folhas normais não muda. Assim, esquecer a planta não alonga o intervalo. Repetir a checagem no mesmo dia corrige a resposta, sem somar outro ajuste.
+- **Aprendizado (só no guiado, de 1 a 30 dias, e só se a última rega é conhecida):** esperar → `intervalo = max(intervalo, dias desde a rega + espera)`. Terra seca antes da hora → o intervalo encurta até aquele dia, ou um dia a menos se as folhas já estão ruins. Cada rega encurta no máximo uma vez, e não conta seca achada no próprio dia da rega nem mais de 3 dias depois do previsto (a pessoa esqueceu). Repetir a checagem no mesmo dia corrige a resposta.
+- **Cacto e suculenta:** a pergunta é por um palito até o fundo do vaso, não pelo dedo; a terra de cima seca muito antes.
 - **Regar** marca a próxima para hoje + intervalo. Checagem que deu "regar" deixa a planta pendente hoje, até o "Reguei".
 - **Aviso:** um push por dia, na hora escolhida (padrão 8h), juntando quem está com sede e quem espera checagem. Sem pendente, sem aviso. Se o servidor voltar depois da hora, envia no mesmo dia.
 
@@ -51,8 +52,8 @@ Fontes, relidas em 24/12/2026: [Univ. de Maryland: excesso](https://extension.um
 React + Vite, FastAPI, SQLite em volume, um contêiner. Login, migrações, push e laço de avisos adaptados do Hachibu. Datas em America/Fortaleza.
 
 - Auth: `POST /api/auth/{signup,login,logout}`, `GET /api/me`; cadastro com convite.
-- `GET|POST /api/plantas`, `PATCH|DELETE /api/plantas/{id}` → `PlantaOut{id, apelido, forma, especie|null, modo, dias_semana, intervalo_dias, proxima_em, estado}`
-- `POST /api/plantas/{id}/regas` e `DELETE /api/plantas/{id}/regas/ultima` (desfazer) → `PlantaOut` · `POST /api/plantas/{id}/checagens` `{terra, folhas}` → `{veredito, porque, planta}`
+- `GET|POST /api/plantas`, `PATCH|DELETE /api/plantas/{id}` → `PlantaOut{id, apelido, forma, especie|null, lugar, modo, dias_semana, intervalo_dias, proxima_em, estado, pode_desfazer}`
+- `POST /api/plantas/{id}/regas` e `DELETE /api/plantas/{id}/regas/ultima` (desfazer) → `PlantaOut` · `POST /api/plantas/{id}/checagens` `{terra, folhas}` → `{veredito, titulo, porque, planta}`
 - `GET /api/push/chave`, `POST|DELETE /api/push/inscricao`, `PUT /api/avisos/hora`
 - Banco: `users` (+ `hora_aviso`), `plantas`, `eventos` (rega ou checagem, com data e a próxima data anterior), `push_inscricoes`, `avisos_enviados`.
 - Erros: 401 sem sessão, 404 planta de outra pessoa, 422 dados inválidos, 409 desfazer sem rega de hoje como último evento, 429 tentativas demais.

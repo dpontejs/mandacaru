@@ -203,7 +203,8 @@ def test_trocar_de_modo(ana, dia):
     r = ana.patch("/api/plantas/1", json={"modo": "simples", "dias_semana": [0]}).json()
     assert (r["modo"], r["proxima_em"], r["intervalo_dias"]) == ("simples", em(4), 7)
     r = ana.patch("/api/plantas/1", json={"modo": "guiado"}).json()
-    assert (r["modo"], r["proxima_em"], p["intervalo_dias"]) == ("guiado", em(7), 7)
+    assert (r["modo"], r["proxima_em"], r["intervalo_dias"]) == ("guiado", em(7), p["intervalo_dias"])
+    assert r["dias_semana"] == [0]  # os dias ficam guardados para quando voltar aos dias fixos
 
 
 def test_editar_a_agenda_nao_mexe_na_espera_da_checagem(ana):
@@ -214,11 +215,11 @@ def test_editar_a_agenda_nao_mexe_na_espera_da_checagem(ana):
 
 def test_salvar_sem_mudar_a_agenda_nao_mexe_na_data(ana, dia):
     criar(ana)
+    dia(1)
+    regar(ana)  # a próxima, em 8, já não é a que sairia de um cadastro novo hoje
     dia(3)
-    checar(ana, "umida")
-    antes = ver(ana)["proxima_em"]
-    r = ana.patch("/api/plantas/1", json={"apelido": "Bia", "modo": "guiado", "dias_semana": []}).json()
-    assert (r["apelido"], r["proxima_em"]) == ("Bia", antes)
+    r = ana.patch("/api/plantas/1", json={"apelido": "Bia", "modo": "guiado"}).json()
+    assert (r["apelido"], r["proxima_em"]) == ("Bia", em(8))
 
 
 def test_simples_exige_dias(ana):
@@ -250,3 +251,115 @@ def test_toda_resposta_tem_titulo_e_porque(ana):
             vistos.add(r["porque"])
             assert ("Molhe" in r["porque"]) == (terra == "seca")
     assert len(vistos) == 9
+
+
+def test_checar_trocar_para_guiado_e_checar_de_novo_no_mesmo_dia(ana):
+    simples(ana, [3])
+    checar(ana, "umida")
+    ana.patch("/api/plantas/1", json={"modo": "guiado"})
+    p = checar(ana, "seca")["planta"]
+    assert (p["intervalo_dias"], p["estado"]) == (7, "sede")
+    assert regar(ana)["proxima_em"] == em(7)
+
+
+def test_checar_trocar_para_simples_e_checar_de_novo_no_mesmo_dia(ana):
+    criar(ana, ultima_rega=None)
+    checar(ana, "umida")
+    ana.patch("/api/plantas/1", json={"modo": "simples", "dias_semana": [0]})
+    assert checar(ana, "umida")["planta"]["proxima_em"] == em(4)
+
+
+def test_mudar_os_dias_vale_mesmo_depois_de_checagem_sem_excesso(ana):
+    simples(ana, [5])  # sábado, em 2 dias
+    checar(ana, "umida")
+    # Domingo é o primeiro dia marcado que respeita os 3 dias de espera pedidos hoje.
+    r = ana.patch("/api/plantas/1", json={"dias_semana": [3, 4, 6]}).json()
+    assert r["proxima_em"] == em(3)
+
+
+def test_cacto_que_vira_dias_fixos_nao_fica_semanas_em_silencio(ana, dia):
+    criar(ana, forma="cacto")
+    dia(2)
+    checar(ana, "umida")
+    r = ana.patch("/api/plantas/1", json={"modo": "simples", "dias_semana": [0]}).json()
+    assert r["proxima_em"] == em(11)  # segunda, depois da espera de 3 dias
+
+
+def test_terra_que_secou_antes_da_hora_encurta_ate_ali(ana, dia):
+    criar(ana)
+    dia(4)
+    assert checar(ana, "seca")["planta"]["intervalo_dias"] == 4
+
+
+def test_uma_seca_so_encurta_uma_vez(ana, dia):
+    criar(ana)
+    for n in (6, 7, 8):
+        dia(n)
+        intervalo = checar(ana, "seca", "murchas")["planta"]["intervalo_dias"]
+    assert intervalo == 5
+
+
+def test_esquecer_e_achar_murcha_nao_encurta(ana, dia):
+    criar(ana)
+    dia(20)
+    assert checar(ana, "seca", "murchas")["planta"]["intervalo_dias"] == 7
+
+
+def test_checar_logo_depois_de_regar_nao_derruba_o_intervalo(ana, dia):
+    criar(ana, forma="cacto")
+    dia(14)
+    checar(ana, "seca", "murchas")
+    regar(ana)
+    assert checar(ana, "seca", "murchas")["planta"]["intervalo_dias"] == 13
+
+
+def test_corrigir_a_forma_antes_de_checar_corrige_o_intervalo(ana, dia):
+    criar(ana, forma="cacto")
+    r = ana.patch("/api/plantas/1", json={"forma": "tempero"}).json()
+    assert (r["intervalo_dias"], r["proxima_em"]) == (2, em(2))
+    dia(2)
+    checar(ana, "umida")
+    aprendido = ver(ana)["intervalo_dias"]
+    assert ana.patch("/api/plantas/1", json={"forma": "flor"}).json()["intervalo_dias"] == aprendido
+
+
+@pytest.mark.parametrize("forma", ["cacto", "suculenta"])
+def test_cacto_e_suculenta_so_com_o_vaso_todo_seco(ana, forma):
+    criar(ana, forma=forma)
+    assert "até o fundo" in checar(ana, "seca")["porque"]
+
+
+def test_nunca_manda_regar_quem_estava_encharcada(ana, dia, make_user):
+    """Sequências ao acaso: depois de um excesso, só outra checagem ou uma rega tira a planta da espera."""
+    import random
+
+    for semente in range(12):
+        sorte = random.Random(semente)
+        c = make_user(f"{semente}@x.com")
+        dia(0)
+        modo = sorte.choice(["simples", "guiado"])
+        r = c.post(
+            "/api/plantas", json={"apelido": "X", "forma": "haste", "modo": modo, "dias_semana": [1, 4]}
+        )
+        url, hoje, excesso = f"/api/plantas/{r.json()['id']}", 0, False
+        for _ in range(25):
+            acao = sorte.choice(["dia", "dia", "checar", "regar", "desfazer", "modo", "dias"])
+            if acao == "dia":
+                hoje += sorte.randint(1, 5)
+                dia(hoje)
+            elif acao == "checar":
+                terra = sorte.choice(["seca", "umida", "encharcada"])
+                folhas = sorte.choice(["normais", "murchas", "amarelas"])
+                assert c.post(f"{url}/checagens", json={"terra": terra, "folhas": folhas}).status_code == 200
+                excesso = terra == "encharcada" or (terra == "umida" and folhas != "normais")
+            elif acao == "regar":
+                assert c.post(f"{url}/regas").status_code == 200
+                excesso = False
+            elif acao == "desfazer":
+                assert c.delete(f"{url}/regas/ultima").status_code in (200, 409)
+            elif acao == "modo":
+                assert c.patch(url, json={"modo": sorte.choice(["simples", "guiado"])}).status_code == 200
+            else:
+                assert c.patch(url, json={"dias_semana": [sorte.randint(0, 6)]}).status_code == 200
+            if excesso:
+                assert c.get("/api/plantas").json()[0]["estado"] in ("encharcada", "checar")

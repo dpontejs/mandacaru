@@ -91,4 +91,21 @@ it("dá para mudar a resposta depois do resultado", async () => {
   await responder("Seca", "Normais");
   await userEvent.click(await screen.findByRole("button", { name: "Mudar as respostas" }));
   expect(screen.getByRole("radio", { name: "Seca" })).toBeChecked();
+  expect(screen.getByRole("heading", { name: "Checar Zami" })).toHaveFocus();
+  await responder("Encharcada", "Normais");
+  expect(api.checar).toHaveBeenLastCalledWith(7, { terra: "encharcada", folhas: "normais" });
+});
+
+it("enquanto envia, as respostas não mudam", async () => {
+  vi.mocked(api.checar).mockReturnValue(new Promise(() => {}));
+  abrir();
+  await responder("Seca", "Normais");
+  expect(screen.getByRole("radio", { name: "Encharcada" })).toBeDisabled();
+});
+
+it("cacto e suculenta: palito até o fundo, nunca o dedo", async () => {
+  vi.mocked(api.listarPlantas).mockResolvedValue([{ ...zami, forma: "cacto" }]);
+  abrir();
+  expect(await screen.findByRole("group", { name: /palito de madeira até o fundo/ })).toBeInTheDocument();
+  expect(screen.queryByText(/dedo/)).not.toBeInTheDocument();
 });

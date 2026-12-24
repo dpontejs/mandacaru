@@ -8,10 +8,15 @@ watering-indoor-plants), Iowa State (diagnosing-houseplant-problems-related-poor
 - Murcha ou amarela com terra molhada pode ser excesso, e parece sede: Maryland, Iowa State, RHS.
 - Seca que soltou das bordas do vaso precisa de mais de uma rega: Maryland.
 - Raiz escura e mole é sinal de excesso (RHS); replantar em terra nova que escorra bem (Iowa State).
+- Seca, a planta amarela e solta primeiro as folhas mais velhas, de baixo: RHS.
+- Cacto e suculenta precisam de muito menos água, e a regra do dedo não vale para eles: Maryland. Em vaso
+  grande, a mesma página manda usar um palito até o fundo; aqui ele serve também para os dois.
 - Calor (RHS), frio (RHS), pouca luz (RHS) e corrente de ar (RHS) também murcham ou amarelam.
 """
 
 from mandacaru.agenda import Folhas, Terra
+
+GUARDAM_AGUA = {"cacto", "suculenta"}
 
 ORIENTACOES: dict[tuple[Terra, Folhas], tuple[str, str]] = {
     ("seca", "normais"): (
@@ -61,3 +66,18 @@ ORIENTACOES: dict[tuple[Terra, Folhas], tuple[str, str]] = {
         "escorra bem.",
     ),
 }
+
+_REGAR_ATE_O_FUNDO = "Molhe até a água sair pelo furo do vaso e depois esvazie o pratinho."
+SECAS_ATE_O_FUNDO: dict[Folhas, str] = {
+    "normais": f"A terra secou até o fundo do vaso: para quem guarda água no corpo, é a hora certa. {_REGAR_ATE_O_FUNDO}",
+    "murchas": f"Murchar ou enrugar com a terra seca até o fundo é sede. {_REGAR_ATE_O_FUNDO}",
+    "amarelas": f"Com a terra seca até o fundo, pode ser sede. {_REGAR_ATE_O_FUNDO} Se continuar amarelando, pode ser pouca luz.",
+}
+
+
+def orientar(terra: Terra, folhas: Folhas, forma: str) -> tuple[str, str]:
+    """Título e porquê."""
+    titulo, porque = ORIENTACOES[terra, folhas]
+    if terra == "seca" and forma in GUARDAM_AGUA:
+        porque = SECAS_ATE_O_FUNDO[folhas]
+    return titulo, porque

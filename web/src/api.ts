@@ -44,7 +44,8 @@ export interface PlantaPatch {
   especie: string | null;
   lugar: Lugar;
   modo: Modo;
-  dias_semana: number[];
+  /** Só no modo simples. */
+  dias_semana?: number[];
 }
 
 export interface PlantaIn extends PlantaPatch {

@@ -143,7 +143,8 @@ export const alturaDoVaso = (escala: number) => Math.round(30 * escala);
 
 /** (x, y) é o centro da boca do vaso. */
 export function desenharPlanta(c: Ctx, forma: Forma, estadoReal: Estado, x: number, y: number, escala: number) {
-  const estado = estadoReal === "checar" ? "bem" : estadoReal;
+  // `checar`, ou um estado de um servidor mais novo que esta versão: desenha bem.
+  const estado = estadoReal in VERDE ? (estadoReal as Aparencia) : "bem";
   const pecas = esqueleto(forma, estado);
   const vaso = () => pintarVaso(c, x, y, escala, VASOS[forma] ?? BARRO);
   // Na pendente e na samambaia as folhas caem por cima do vaso; nas outras a borda cobre a base.

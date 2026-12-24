@@ -21,10 +21,21 @@ const TERRA = [
   ["umida", "Úmida"],
   ["encharcada", "Encharcada"],
 ] as const;
+/** Cacto e suculenta: a terra de cima seca muito antes do fundo, então o dedo enganaria. */
+const PALITO = [
+  ["seca", "Seco e limpo"],
+  ["umida", "Úmido"],
+  ["encharcada", "Encharcado"],
+] as const;
 const FOLHAS = [
   ["normais", "Normais"],
   ["murchas", "Murchas"],
   ["amarelas", "Amarelas"],
+] as const;
+const CORPO = [
+  ["normais", "Firme"],
+  ["murchas", "Murcha ou enrugada"],
+  ["amarelas", "Amarelada"],
 ] as const;
 
 export default function Checagem() {
@@ -56,9 +67,11 @@ export default function Checagem() {
     };
   }, [id, navegar]);
 
-  // O resultado toma o lugar das perguntas: quem usa teclado ou leitor de tela vai junto.
+  // Perguntas e resultado se revezam na mesma tela: quem usa teclado ou leitor de tela vai junto.
+  const jaRespondeu = useRef(false);
   useEffect(() => {
-    if (resultado) titulo.current?.focus();
+    if (resultado) jaRespondeu.current = true;
+    if (jaRespondeu.current) titulo.current?.focus();
   }, [resultado]);
 
   async function executar(acao: () => Promise<void>) {
@@ -67,6 +80,7 @@ export default function Checagem() {
     try {
       await acao();
     } catch (e) {
+      if (!naTela.current) return;
       if (e instanceof ApiError && e.status === 404) navegar("/", { replace: true });
       else setErro(mensagemDeErro(e));
     } finally {
@@ -91,6 +105,8 @@ export default function Checagem() {
       if (naTela.current) navegar("/", { replace: true, state: { planta: id } });
     });
 
+  const palito = planta?.forma === "cacto" || planta?.forma === "suculenta";
+
   return (
     <div className="pagina">
       <Link className="pagina__voltar" to="/" state={{ planta: id }}>
@@ -100,18 +116,27 @@ export default function Checagem() {
         {!planta && !erro && <p>Buscando a planta…</p>}
         {planta && !resultado && (
           <>
-            <h1>Checar {planta.apelido}</h1>
+            <h1 ref={titulo} tabIndex={-1}>
+              Checar {planta.apelido}
+            </h1>
             <form className="formulario" onSubmit={perguntar}>
               <Escolha
-                pergunta="Enfie o dedo de 3 a 5 cm na terra. Como ela está?"
-                opcoes={TERRA}
+                {...(palito
+                  ? {
+                      pergunta: "Espete um palito de madeira até o fundo do vaso. Como ele sai?",
+                      dica: "Terra úmida gruda no palito ou o escurece.",
+                      opcoes: PALITO,
+                    }
+                  : { pergunta: "Enfie o dedo de 3 a 5 cm na terra. Como ela está?", opcoes: TERRA })}
+                desligada={enviando}
                 valor={terra}
                 mudar={setTerra}
                 erro={falta && !terra ? "Diga como está a terra." : undefined}
               />
               <Escolha
-                pergunta="E as folhas?"
-                opcoes={FOLHAS}
+                pergunta={palito ? "E a planta, como está?" : "E as folhas?"}
+                opcoes={palito ? CORPO : FOLHAS}
+                desligada={enviando}
                 valor={folhas}
                 mudar={setFolhas}
                 erro={falta && !folhas ? "Diga como estão as folhas." : undefined}

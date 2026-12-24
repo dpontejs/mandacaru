@@ -214,7 +214,8 @@ const DESENHOS: Record<Forma, (s: number, tom: () => Tom) => Peca[]> = {
 const QUEDA: Record<Estado, number> = { bem: 0, checar: 0, encharcada: 0.45, sede: 1 };
 
 export function esqueleto(forma: Forma, estado: Estado): Peca[] {
-  const s = QUEDA[estado];
+  // `??`: um servidor mais novo pode mandar um estado que esta versão não conhece.
+  const s = QUEDA[estado] ?? 0;
   const sorte = sorteio(forma.length * 97 + 5);
   return DESENHOS[forma](s, () => (s && sorte() < 0.3 ? "seca" : "normal"));
 }

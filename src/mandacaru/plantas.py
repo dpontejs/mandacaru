@@ -142,6 +142,23 @@ def _ultima_rega(db: sqlite3.Connection, planta_id: int) -> date | None:
     return date.fromisoformat(data) if data else None
 
 
+def _ja_achou_seca(db: sqlite3.Connection, planta_id: int) -> bool:
+    """Alguma checagem depois da última rega encontrou a terra seca?"""
+    return (
+        db.execute(
+            "SELECT 1 FROM eventos WHERE planta_id = ? AND terra = 'seca' AND id > "
+            "COALESCE((SELECT MAX(id) FROM eventos WHERE planta_id = ? AND tipo = 'rega'), 0)",
+            (planta_id, planta_id),
+        ).fetchone()
+        is not None
+    )
+
+
+def _pediu_espera(evento: sqlite3.Row | None) -> bool:
+    """A checagem sugeriu excesso: a data dela não muda com a agenda."""
+    return _e_checagem(evento) and agenda.avaliar(evento["terra"], evento["folhas"]).excesso
+
+
 def _estado(p: sqlite3.Row | dict, ultimo: sqlite3.Row | None, hoje: date) -> agenda.Estado:
     checagem = agenda.avaliar(ultimo["terra"], ultimo["folhas"]) if _e_checagem(ultimo) else None
     return agenda.estado(date.fromisoformat(p["proxima_em"]), hoje, p["modo"], checagem)
@@ -190,6 +207,18 @@ def _primeira_data(
     if modo == "simples":
         return agenda.primeira_data(dias, hoje, ultima_rega == hoje)
     return max(hoje, ultima_rega + timedelta(days=intervalo)) if ultima_rega else hoje
+
+
+def _respeitar_espera(proxima: date, p: dict, ultimo: sqlite3.Row | None) -> date:
+    """Terra úmida na última checagem: a agenda nova não chama antes da espera pedida por ela."""
+    if not _e_checagem(ultimo):
+        return proxima
+    volta = date.fromisoformat(ultimo["data"]) + timedelta(
+        days=agenda.dias_de_espera(p["modo"], p["intervalo_dias"])
+    )
+    if proxima >= volta:
+        return proxima
+    return agenda.primeira_data(p["dias_semana"], volta, False) if p["modo"] == "simples" else volta
 
 
 def _mudar_data(db: sqlite3.Connection, planta_id: int, proxima: str) -> None:
@@ -247,15 +276,36 @@ def editar(planta_id: int, dados: PlantaPatch, user_id: UserId, db: Db, hoje: Ho
             raise _erro_no_campo("dias_semana", "marque pelo menos um dia")
         if p["modo"] == "guiado" and p["intervalo_dias"] is None:
             p["intervalo_dias"] = agenda.intervalo_inicial(p["forma"])
-        mudou = p["modo"] != atual["modo"] or (
-            p["modo"] == "simples" and p["dias_semana"] != atual["dias_semana"]
+        ultimo = _ultimo_evento(db, planta_id)
+        corrigiu_forma = (
+            p["forma"] != atual["forma"]
+            and p["modo"] == "guiado"
+            and not db.execute(
+                "SELECT 1 FROM eventos WHERE planta_id = ? AND tipo = 'checagem'", (planta_id,)
+            ).fetchone()
         )
-        # Pendente continua pendente, e espera pedida por uma checagem não muda com a agenda.
-        pendente = date.fromisoformat(p["proxima_em"]) <= hoje
-        if mudou and not pendente and not _e_checagem(_ultimo_evento(db, planta_id)):
-            p["proxima_em"] = _primeira_data(
+        if corrigiu_forma:
+            # Nenhuma checagem ajustou o intervalo ainda: vale o ponto de partida da forma certa.
+            p["intervalo_dias"] = agenda.intervalo_inicial(p["forma"])
+        mudou = (
+            corrigiu_forma
+            or p["modo"] != atual["modo"]
+            or (p["modo"] == "simples" and p["dias_semana"] != atual["dias_semana"])
+        )
+        if mudou:
+            nova = _primeira_data(
                 p["modo"], p["dias_semana"], p["intervalo_dias"], hoje, _ultima_rega(db, planta_id)
-            ).isoformat()
+            )
+            if _e_checagem(ultimo):
+                # Refazer a checagem de hoje parte da agenda nova, não da que valia antes.
+                db.execute(
+                    "UPDATE eventos SET proxima_antes = ?, intervalo_antes = COALESCE(intervalo_antes, ?) "
+                    "WHERE id = ?",
+                    (nova.isoformat(), p["intervalo_dias"], ultimo["id"]),
+                )
+            # Pendente continua pendente, e a espera pedida por um excesso não muda com a agenda.
+            if date.fromisoformat(p["proxima_em"]) > hoje and not _pediu_espera(ultimo):
+                p["proxima_em"] = _respeitar_espera(nova, p, ultimo).isoformat()
         db.execute(
             "UPDATE plantas SET apelido = ?, forma = ?, especie = ?, lugar = ?, modo = ?, "
             "intervalo_dias = ?, dias_semana = ?, proxima_em = ? WHERE id = ?",
@@ -304,9 +354,11 @@ def desfazer(planta_id: int, user_id: UserId, db: Db, hoje: Hoje) -> PlantaOut:
             raise HTTPException(409, "nada_para_desfazer")
         db.execute("DELETE FROM eventos WHERE id = ?", (rega["id"],))
         antes = date.fromisoformat(rega["proxima_antes"])
-        if p["modo"] == "simples" and antes > hoje and not _e_checagem(_ultimo_evento(db, planta_id)):
+        if p["modo"] == "simples" and antes > hoje and not _pediu_espera(_ultimo_evento(db, planta_id)):
             # Os dias podem ter mudado depois da rega: a data antiga talvez nem seja mais um dia marcado.
-            antes = agenda.primeira_data(json.loads(p["dias_semana"]), hoje, regou_hoje=False)
+            planta = dict(p) | {"dias_semana": json.loads(p["dias_semana"])}
+            antes = agenda.primeira_data(planta["dias_semana"], hoje, regou_hoje=False)
+            antes = _respeitar_espera(antes, planta, _ultimo_evento(db, planta_id))
         _mudar_data(db, planta_id, antes.isoformat())
     return _saida(db, _buscar(db, user_id, planta_id), hoje)
 
@@ -329,6 +381,7 @@ def checar(planta_id: int, dados: ChecagemIn, user_id: UserId, db: Db, hoje: Hoj
             p["modo"],
             json.loads(p["dias_semana"]),
             _ultima_rega(db, planta_id),
+            _ja_achou_seca(db, planta_id),
         )
         db.execute(
             "INSERT INTO eventos "
@@ -348,7 +401,7 @@ def checar(planta_id: int, dados: ChecagemIn, user_id: UserId, db: Db, hoje: Hoj
             "UPDATE plantas SET proxima_em = ?, intervalo_dias = ? WHERE id = ?",
             (nova.proxima.isoformat(), nova.intervalo, planta_id),
         )
-    titulo, porque = cuidados.ORIENTACOES[dados.terra, dados.folhas]
+    titulo, porque = cuidados.orientar(dados.terra, dados.folhas, p["forma"])
     return ChecagemOut(
         veredito="regar" if agenda.avaliar(dados.terra, dados.folhas).regar else "esperar",
         titulo=titulo,

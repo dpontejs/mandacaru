@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import * as api from "../api";
 import Aviso from "./Aviso";
+import Checagem from "./Checagem";
 import Jardim from "./Jardim";
 import PlantaForm from "./PlantaForm";
 
@@ -55,6 +56,7 @@ function abrir(rota = "/") {
           <Route path="/" />
           <Route path="/planta/nova" element={<PlantaForm />} />
           <Route path="/planta/:id" element={<PlantaForm />} />
+          <Route path="/planta/:id/checar" element={<Checagem />} />
           <Route path="/aviso" element={<Aviso />} />
         </Route>
       </Routes>
@@ -219,4 +221,16 @@ it("quem espera checagem entra na lista do dia, com o atalho para checar", async
   const link = (await quadro("Para hoje")).getByRole("link", { name: "Checar Zami" });
   expect(link).toHaveAttribute("href", "/planta/1/checar");
   expect(screen.queryByRole("button", { name: "Reguei Zami" })).not.toBeInTheDocument();
+});
+
+it("Esc fecha depois do resultado da checagem", async () => {
+  vi.mocked(api.checar).mockResolvedValue({ veredito: "esperar", titulo: "Ainda não regue", porque: "x", planta: jiboia });
+  abrir("/planta/1/checar");
+  const gaveta = await gavetaDe("Checar a terra");
+  await userEvent.click(await gaveta.findByRole("radio", { name: "Úmida" }));
+  await userEvent.click(gaveta.getByRole("radio", { name: "Normais" }));
+  await userEvent.click(gaveta.getByRole("button", { name: "Ver o que fazer" }));
+  await gaveta.findByRole("heading", { name: "Ainda não regue" });
+  await userEvent.keyboard("{Escape}");
+  semGaveta();
 });
