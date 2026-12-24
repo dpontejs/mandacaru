@@ -1,0 +1,213 @@
+/* Sistema visual em DESIGN.md. */
+@font-face {
+  font-family: "Pixelify Sans";
+  src: url("/fonts/pixelify-sans-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Chivo";
+  src: url("/fonts/chivo-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --noite: #241a35;
+  --cal: #fff3dc;
+  --papel: #fbe9cf;
+  --tinta: #2a1b33;
+  --tinta-suave: #6a4a5c;
+  --folha: #2f6b4a;
+  --folha-escura: #245539;
+  --barro: #ecd1a8;
+  --barro-medio: #e2c08d;
+  --erro: #97262b;
+  --f-pixel: "Pixelify Sans", ui-monospace, monospace;
+  --f-texto: "Chivo", system-ui, sans-serif;
+  --topo: env(safe-area-inset-top, 0px);
+  --baixo: env(safe-area-inset-bottom, 0px);
+  /* Canto em degrau de 3 px. */
+  --degrau: polygon(
+    0 3px, 3px 3px, 3px 0,
+    calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px,
+    100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%,
+    3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px)
+  );
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  min-height: 100dvh;
+}
+body {
+  margin: 0;
+  background: var(--noite);
+  color: var(--cal);
+  font: 1rem/1.45 var(--f-texto);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+h1,
+h2,
+p,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+h1,
+h2 {
+  font: 500 1.6rem/1.1 var(--f-pixel);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+::selection {
+  background: #ffb84d;
+  color: var(--tinta);
+}
+:focus-visible {
+  outline: 3px solid var(--cal);
+  outline-offset: 2px;
+}
+.caixa :focus-visible {
+  outline-color: var(--tinta);
+}
+
+.caixa {
+  background: var(--papel);
+  color: var(--tinta);
+  padding: 20px;
+  clip-path: polygon(
+    0 9px, 3px 9px, 3px 3px, 9px 3px, 9px 0,
+    calc(100% - 9px) 0, calc(100% - 9px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 9px, 100% 9px,
+    100% calc(100% - 9px), calc(100% - 3px) calc(100% - 9px), calc(100% - 3px) calc(100% - 3px),
+    calc(100% - 9px) calc(100% - 3px), calc(100% - 9px) 100%,
+    9px 100%, 9px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 9px), 0 calc(100% - 9px)
+  );
+}
+.caixa a {
+  color: var(--folha-escura);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+.botao {
+  border: 0;
+  background: var(--folha);
+  color: #fff;
+  font: 500 1.2rem/1.1 var(--f-pixel);
+  min-height: 46px;
+  padding: 10px 18px;
+  clip-path: var(--degrau);
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.botao:hover {
+  background: var(--folha-escura);
+}
+/* O recorte do canto cortaria um contorno externo. */
+.botao:focus-visible {
+  outline-offset: -6px;
+}
+.caixa .botao:not(.botao--barro):focus-visible,
+.caixa .botao[aria-pressed="true"]:focus-visible {
+  outline-color: #fff;
+}
+.botao:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.botao--barro {
+  background: var(--barro);
+  color: var(--tinta);
+}
+.botao--barro:hover {
+  background: var(--barro-medio);
+}
+.botao[aria-pressed="true"] {
+  background: var(--tinta);
+  color: #fff;
+}
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.formulario {
+  display: grid;
+  gap: 18px;
+  margin-top: 18px;
+}
+.campo {
+  display: grid;
+  gap: 6px;
+}
+.campo__rotulo {
+  font-weight: 650;
+}
+.campo__dica {
+  color: var(--tinta-suave);
+  font-size: 0.9rem;
+  margin-top: -4px;
+}
+.campo input {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  background: #fffaf0;
+  border: 3px solid var(--tinta);
+  border-radius: 0;
+  caret-color: var(--folha);
+}
+.campo input[aria-invalid="true"] {
+  border-color: var(--erro);
+}
+.erro {
+  color: var(--erro);
+  font-weight: 600;
+}
+
+.entrada {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: calc(32px + var(--topo)) 12px calc(24px + var(--baixo));
+}
+.entrada__nome {
+  font-size: 2.6rem;
+  margin: 0 8px 4px;
+}
+.entrada__lema {
+  margin: 0 8px 24px;
+}
+.entrada__troca {
+  margin-top: 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
