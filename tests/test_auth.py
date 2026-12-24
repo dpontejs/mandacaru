@@ -15,7 +15,7 @@ def login(client, senha=SENHA, email="a@x.com"):
 
 def test_cadastro_abre_a_sessao(client):
     assert signup(client).status_code == 201
-    assert client.get("/api/me").json() == {"email": "a@x.com"}
+    assert client.get("/api/me").json() == {"email": "a@x.com", "hora_aviso": 8}
 
 
 def test_cadastro_exige_convite(client):

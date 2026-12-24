@@ -3,9 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, expect, it, vi } from "vitest";
 import * as api from "../api";
+import * as push from "../push";
 import Jardim from "./Jardim";
 
 vi.mock("../api", { spy: true });
+vi.mock("../push", { spy: true });
 
 const planta = (id: number, mais: Partial<api.Planta> = {}): api.Planta => ({
   id,
@@ -150,4 +152,32 @@ it("apelido de 40 letras aparece inteiro", async () => {
   vi.mocked(api.listarPlantas).mockResolvedValue([planta(1, { apelido })]);
   abrir();
   expect(await screen.findByRole("heading", { name: `${apelido} está bem` })).toBeInTheDocument();
+});
+
+it("sair tira o aparelho da conta, encerra a sessão e só então cancela a inscrição", async () => {
+  const ordem: string[] = [];
+  vi.mocked(push.soltarAparelho).mockImplementation(async () => void ordem.push("servidor"));
+  vi.mocked(api.sair).mockImplementation(async () => void ordem.push("sessão"));
+  vi.mocked(push.desligarPush).mockImplementation(async () => void ordem.push("aparelho"));
+  abrir();
+  await userEvent.click(await screen.findByRole("button", { name: "Sair" }));
+  await waitFor(() => expect(ordem).toEqual(["servidor", "sessão", "aparelho"]));
+});
+
+it("se não deu para sair, o aviso continua ligado", async () => {
+  vi.mocked(push.soltarAparelho).mockResolvedValue(undefined);
+  vi.mocked(push.desligarPush).mockClear();
+  vi.mocked(push.estadoPush).mockClear().mockResolvedValue({ estado: "ativo", chave: "AAAA" });
+  vi.mocked(api.sair).mockRejectedValue(new TypeError("Failed to fetch"));
+  abrir();
+  await userEvent.click(await screen.findByRole("button", { name: "Sair" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Não deu para sair. Tente de novo.");
+  expect(push.desligarPush).not.toHaveBeenCalled();
+  expect(push.estadoPush).toHaveBeenCalledTimes(2); // a segunda inscreve o aparelho de novo
+});
+
+it("com o aviso desligado, o rodapé convida a ligar", async () => {
+  vi.mocked(push.estadoPush).mockResolvedValue({ estado: "inativo", chave: "AAAA" });
+  abrir();
+  expect(await screen.findByRole("link", { name: "Ligar aviso" })).toHaveAttribute("href", "/aviso");
 });

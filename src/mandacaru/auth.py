@@ -169,5 +169,4 @@ def logout(response: Response) -> None:
 
 @router.get("/me")
 def me(user_id: UserId, db: Db) -> dict:
-    email = db.execute("SELECT email FROM users WHERE id = ?", (user_id,)).fetchone()["email"]
-    return {"email": email}
+    return dict(db.execute("SELECT email, hora_aviso FROM users WHERE id = ?", (user_id,)).fetchone())

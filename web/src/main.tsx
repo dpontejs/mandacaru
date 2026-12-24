@@ -2,10 +2,12 @@ import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router";
 import { definirNavegacao } from "./api";
+import Aviso from "./pages/Aviso";
 import Cadastro from "./pages/Cadastro";
 import Entrar from "./pages/Entrar";
 import Jardim from "./pages/Jardim";
 import PlantaForm from "./pages/PlantaForm";
+import { registrarServiceWorker } from "./push";
 import "./theme.css";
 
 /** Deixa o api.ts redirecionar pelo router, sem recarregar a página. */
@@ -15,6 +17,8 @@ function LigarNavegacao() {
   return null;
 }
 
+registrarServiceWorker();
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
@@ -23,6 +27,7 @@ createRoot(document.getElementById("root")!).render(
         <Route path="/" element={<Jardim />} />
         <Route path="/planta/nova" element={<PlantaForm key="nova" />} />
         <Route path="/planta/:id" element={<PlantaForm />} />
+        <Route path="/aviso" element={<Aviso />} />
         <Route path="/entrar" element={<Entrar />} />
         <Route path="/cadastro" element={<Cadastro />} />
         <Route path="*" element={<Navigate to="/" replace />} />

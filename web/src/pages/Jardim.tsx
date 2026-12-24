@@ -5,6 +5,7 @@ import { ALTURA, LARGURA, POR_CENA, POSICOES } from "../arte/cena";
 import { alturaDoVaso } from "../arte/pixel";
 import { Cena } from "../arte/Telas";
 import { diaAtras, porExtenso } from "../datas";
+import { desligarPush, estadoPush, soltarAparelho } from "../push";
 import { Botao, Caixa, Erro } from "../ui";
 
 const ESTADO = { bem: "está bem", sede: "está com sede" };
@@ -27,6 +28,7 @@ export default function Jardim() {
   const [semConexao, setSemConexao] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [avisoDesligado, setAvisoDesligado] = useState(false);
   const toque = useRef(0);
   const anotadaEm = useRef(0);
   const titulo = useRef<HTMLHeadingElement>(null);
@@ -52,6 +54,15 @@ export default function Jardim() {
       window.removeEventListener("online", aoVoltar);
     };
   }, [carregar]);
+
+  const olharAviso = useCallback(
+    () =>
+      estadoPush()
+        .then(({ estado }) => setAvisoDesligado(estado === "inativo" || estado === "instalar"))
+        .catch(() => {}),
+    [],
+  );
+  useEffect(() => void olharAviso(), [olharAviso]);
 
   const lista = plantas ?? [];
   // Sem escolha, ou se a escolhida sumiu, fala a primeira com sede. A varanda sai da planta, então nunca
@@ -96,9 +107,13 @@ export default function Jardim() {
 
   async function encerrar() {
     try {
+      // Nesta ordem: soltar precisa da sessão, e se sair falhar o aviso ainda pode ser religado sozinho.
+      await soltarAparelho();
       await sair();
+      await desligarPush();
       navegar("/entrar", { replace: true });
     } catch {
+      void olharAviso();
       setErro("Não deu para sair. Tente de novo.");
     }
   }
@@ -220,6 +235,7 @@ export default function Jardim() {
         </Caixa>
         <div className="rodape">
           {lista.length > 0 && <Link to="/planta/nova">Adicionar planta</Link>}
+          <Link to="/aviso">{avisoDesligado ? "Ligar aviso" : "Aviso"}</Link>
           <button type="button" onClick={() => void encerrar()}>
             Sair
           </button>
