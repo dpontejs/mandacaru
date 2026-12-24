@@ -1,6 +1,8 @@
 from datetime import date
 
-from mandacaru.agenda import estado, primeira_data, proxima_marcada
+import pytest
+
+from mandacaru.agenda import avaliar, primeira_data, proxima_marcada
 
 SEG, QUI = 0, 3
 QUINTA = date(2026, 12, 24)
@@ -21,7 +23,19 @@ def test_primeira_data_inclui_hoje_se_ainda_nao_regou():
     assert primeira_data([SEG], QUINTA, regou_hoje=False) == SEGUNDA
 
 
-def test_atrasada_continua_com_sede():
-    assert estado(date(2026, 12, 22), QUINTA) == "sede"
-    assert estado(QUINTA, QUINTA) == "sede"
-    assert estado(SEGUNDA, QUINTA) == "bem"
+@pytest.mark.parametrize(
+    "terra, folhas, regar, excesso",
+    [
+        ("seca", "normais", True, False),
+        ("seca", "murchas", True, False),
+        ("seca", "amarelas", True, False),
+        ("umida", "normais", False, False),
+        ("umida", "murchas", False, True),
+        ("umida", "amarelas", False, True),
+        ("encharcada", "normais", False, True),
+        ("encharcada", "murchas", False, True),
+        ("encharcada", "amarelas", False, True),
+    ],
+)
+def test_so_terra_seca_manda_regar(terra, folhas, regar, excesso):
+    assert avaliar(terra, folhas) == (regar, excesso)
