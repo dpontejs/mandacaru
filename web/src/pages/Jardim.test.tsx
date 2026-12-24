@@ -25,6 +25,8 @@ const comSede = planta(2, { apelido: "Jiboia", estado: "sede", proxima_em: "2026
 const regada = { ...comSede, estado: "bem", proxima_em: "2026-12-28", pode_desfazer: true } as const;
 
 beforeEach(() => {
+  // Celular: a tela larga está em Casa.test.tsx.
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
   vi.mocked(api.listarPlantas).mockResolvedValue([planta(1), comSede]);
 });
 
@@ -231,4 +233,13 @@ it("deslizar troca de lugar e para nas pontas", async () => {
   expect(titulo).toHaveTextContent("Sala");
   deslizar(300, 100);
   expect(titulo).toHaveTextContent("Sala");
+});
+
+it("durante a pausa depois de anotar, o botão aparece desligado", async () => {
+  vi.mocked(api.regar).mockResolvedValue(regada);
+  abrir();
+  await userEvent.click(await screen.findByRole("button", { name: "Reguei" }));
+  const desfazer = await screen.findByRole("button", { name: "Desfazer" });
+  expect(desfazer).toBeDisabled();
+  await waitFor(() => expect(desfazer).toBeEnabled());
 });

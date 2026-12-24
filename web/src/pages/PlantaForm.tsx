@@ -1,11 +1,12 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link, useLocation, useNavigate, useOutletContext, useParams } from "react-router";
 import { apagarPlanta, ApiError, criarPlanta, editarPlanta, FORMAS, listarPlantas, LUGARES, type Forma, type Lugar } from "../api";
 import { Miniatura } from "../arte/Telas";
 import { diaAtras } from "../datas";
 import { ESPECIES, formaDaEspecie, NOME_DO_LUGAR, ROTULOS } from "../especies";
 import { Botao, Caixa, Campo, Erro } from "../ui";
 import { mensagemDeErro } from "./Entrar";
+import type { Mudancas } from "./Jardim";
 
 const DIAS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
 type Quando = "nao_lembro" | "hoje" | "ontem" | "outra";
@@ -18,6 +19,14 @@ const QUANDO: [Quando, string][] = [
 
 export default function PlantaForm() {
   const navegar = useNavigate();
+  const jardim = useOutletContext<Mudancas | undefined>();
+  const naTela = useRef(false);
+  useEffect(() => {
+    naTela.current = true;
+    return () => {
+      naTela.current = false;
+    };
+  }, []);
   const { id: param } = useParams();
   const { state } = useLocation() as { state: { lugar?: Lugar } | null };
   const id = param === undefined ? null : Number(param);
@@ -66,7 +75,8 @@ export default function PlantaForm() {
     setErro(null);
     try {
       const planta = await acao();
-      navegar("/", { replace: true, state: { planta } });
+      // Se a pessoa já saiu daqui, navegar fecharia a tela que ela abriu depois.
+      if (naTela.current) navegar("/", { replace: true, state: { planta } });
     } catch (e) {
       if (e instanceof ApiError) setCampos(e.campos);
       setErro(mensagemDeErro(e));
@@ -91,13 +101,15 @@ export default function PlantaForm() {
       dias_semana: dias,
     };
     const ultima_rega = { nao_lembro: null, hoje: diaAtras(0), ontem: diaAtras(1), outra: outraData }[quando];
-    void executar(async () =>
-      id === null ? (await criarPlanta({ ...dados, ultima_rega })).id : (await editarPlanta(id, dados)).id,
-    );
+    void executar(async () => {
+      const planta = id === null ? await criarPlanta({ ...dados, ultima_rega }) : await editarPlanta(id, dados);
+      jardim?.salvou(planta);
+      return planta.id;
+    });
   }
 
   return (
-    <main className="pagina">
+    <div className="pagina">
       <Link className="pagina__voltar" to="/">
         Voltar ao jardim
       </Link>
@@ -217,6 +229,7 @@ export default function PlantaForm() {
                     onClick={() =>
                       void executar(async () => {
                         await apagarPlanta(id);
+                        jardim?.apagou(id);
                         return undefined;
                       })
                     }
@@ -236,6 +249,6 @@ export default function PlantaForm() {
           </div>
         )}
       </Caixa>
-    </main>
+    </div>
   );
 }

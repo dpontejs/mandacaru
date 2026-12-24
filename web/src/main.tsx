@@ -17,10 +17,12 @@ createRoot(document.getElementById("root")!).render(
     <BrowserRouter>
       <Navegacao />
       <Routes>
-        <Route path="/" element={<Jardim />} />
-        <Route path="/planta/nova" element={<PlantaForm key="nova" />} />
-        <Route path="/planta/:id" element={<PlantaForm />} />
-        <Route path="/aviso" element={<Aviso />} />
+        <Route element={<Jardim />}>
+          <Route path="/" />
+          <Route path="/planta/nova" element={<PlantaForm />} />
+          <Route path="/planta/:id" element={<PlantaForm />} />
+          <Route path="/aviso" element={<Aviso />} />
+        </Route>
         <Route path="/entrar" element={<Entrar />} />
         <Route path="/cadastro" element={<Cadastro />} />
         <Route path="*" element={<Navigate to="/" replace />} />

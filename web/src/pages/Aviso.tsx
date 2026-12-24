@@ -83,7 +83,7 @@ export default function Aviso() {
   }
 
   return (
-    <main className="pagina">
+    <div className="pagina">
       <Link className="pagina__voltar" to="/">
         Voltar ao jardim
       </Link>
@@ -130,6 +130,6 @@ export default function Aviso() {
           </div>
         )}
       </Caixa>
-    </main>
+    </div>
   );
 }
