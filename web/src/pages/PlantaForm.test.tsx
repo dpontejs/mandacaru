@@ -13,6 +13,8 @@ const jiboia: api.Planta = {
   forma: "pendente",
   especie: "Jiboia",
   lugar: "varanda",
+  modo: "simples",
+  intervalo_dias: null,
   dias_semana: [0, 3],
   proxima_em: "2026-12-28",
   estado: "bem",
@@ -38,6 +40,7 @@ it("o nome escolhe a forma e vira o apelido", async () => {
   abrir("/planta/nova");
   await userEvent.type(screen.getByLabelText(/Nome da planta/), "Zamioculca");
   expect(screen.getByRole("radio", { name: /Haste com folhinhas/ })).toBeChecked();
+  await clicar("radio", /Já sei os dias/);
   await clicar("button", "segunda");
   await clicar("button", "quinta");
   await clicar("button", "Colocar na varanda");
@@ -47,20 +50,20 @@ it("o nome escolhe a forma e vira o apelido", async () => {
     especie: "Zamioculca",
     forma: "haste",
     lugar: "varanda",
+    modo: "simples",
     dias_semana: [0, 3],
     ultima_rega: null,
   });
 });
 
-it("sem saber o nome, usa a forma escolhida", async () => {
+it("sem saber o nome, usa a forma escolhida e o app guia a rega", async () => {
   vi.mocked(api.criarPlanta).mockResolvedValue(jiboia);
   abrir("/planta/nova");
   await clicar("radio", /Cacto/);
-  await clicar("button", "sábado");
   await clicar("button", "Colocar na varanda");
   await waitFor(() =>
     expect(api.criarPlanta).toHaveBeenCalledWith(
-      expect.objectContaining({ apelido: "Cacto", especie: null, forma: "cacto", dias_semana: [5] }),
+      expect.objectContaining({ apelido: "Cacto", especie: null, forma: "cacto", modo: "guiado", dias_semana: [] }),
     ),
   );
 });
@@ -76,6 +79,7 @@ it("a planta nova começa no lugar que estava aberto", async () => {
 
 it("sem forma e sem dia, mostra o erro em cada campo e não envia", async () => {
   abrir("/planta/nova");
+  await clicar("radio", /Já sei os dias/);
   await clicar("button", "Colocar na varanda");
   expect(screen.getByText("Escolha a planta mais parecida.")).toBeInTheDocument();
   expect(screen.getByText("Marque pelo menos um dia.")).toBeInTheDocument();
@@ -99,6 +103,7 @@ it("editar carrega os dados e salva sem a última rega", async () => {
       especie: "Jiboia",
       forma: "pendente",
       lugar: "quintal",
+      modo: "simples",
       dias_semana: [0, 3],
     }),
   );

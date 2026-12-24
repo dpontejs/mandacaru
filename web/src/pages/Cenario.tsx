@@ -1,9 +1,17 @@
-import type { Lugar, Planta } from "../api";
+import type { Estado, Lugar, Planta } from "../api";
 import { ALTURA, LARGURA, POSICOES } from "../arte/cena";
 import { alturaDoVaso } from "../arte/pixel";
 import { Cena } from "../arte/Telas";
 
-export const ESTADO = { bem: "está bem", sede: "está com sede" };
+export const ESTADO: Record<Estado, string> = {
+  bem: "está bem",
+  sede: "está com sede",
+  checar: "espera uma checagem",
+  encharcada: "pode ter água demais",
+};
+
+/** Precisa de alguém hoje: regar ou olhar a terra. */
+export const chama = (p: Planta) => p.estado === "sede" || p.estado === "checar";
 
 /** O desenho de um lugar com um botão invisível sobre cada planta. O elemento em volta dá o tamanho. */
 export function Cenario(props: {

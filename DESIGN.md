@@ -67,6 +67,7 @@ Cantos em degrau de 3 px, feitos com `clip-path`, em caixas e botões. Sem `bord
 - **Botão:** 46 px de altura; principal em folha, secundário em barro.
 - **Campo:** rótulo em cima, borda de 3 px em tinta, erro logo abaixo.
 - **Escolha:** botão de barro que fica em tinta com texto branco quando marcado.
+- **Estados da planta:** bem (firme); com sede (caída e amarelada); espera checagem (firme, com balão "?"); água demais (meio caída, folhas amarelas e água no pratinho).
 - **Planta:** canvas de baixa resolução (1 pixel de arte = 3 de tela), contorno escuro, luz vinda da esquerda.
 
 ## Do's and Don'ts

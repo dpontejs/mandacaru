@@ -16,6 +16,8 @@ const planta = (id: number, mais: Partial<api.Planta> = {}): api.Planta => ({
   forma: "pendente",
   especie: null,
   lugar: "varanda",
+  modo: "simples",
+  intervalo_dias: null,
   dias_semana: [0],
   proxima_em: "2026-12-28",
   estado: "bem",
@@ -88,7 +90,7 @@ it("rega pela lista, e um clique duplo não rega a de baixo", async () => {
     proxima_em: "2026-12-28",
   }));
   abrir();
-  const lista = await quadro("Com sede hoje");
+  const lista = await quadro("Para hoje");
   await userEvent.click(await lista.findByRole("button", { name: "Reguei Jiboia" }));
   await userEvent.click(await lista.findByRole("button", { name: "Reguei Zami" }));
   expect(api.regar).toHaveBeenCalledTimes(1);
@@ -105,7 +107,7 @@ it("próximas regas: uma linha por dia, com os nomes inteiros, sem quem já est�
     planta(6, { apelido: "Lírio" }),
   ]);
   abrir();
-  const linhas = (await quadro("Próximas regas")).getAllByRole("listitem");
+  const linhas = (await quadro("Próximos dias")).getAllByRole("listitem");
   expect(linhas.map((l) => l.textContent)).toEqual(["sex 25Hortelã", `seg 28${comprido}Lírio`]);
   await userEvent.click(within(linhas[0]).getByRole("button", { name: "Hortelã" }));
   expect(screen.getByRole("heading", { name: "Hortelã está bem" })).toBeInTheDocument();
@@ -114,7 +116,7 @@ it("próximas regas: uma linha por dia, com os nomes inteiros, sem quem já est�
 it("ninguém com sede é dito com todas as letras", async () => {
   vi.mocked(api.listarPlantas).mockResolvedValue([planta(1)]);
   abrir();
-  expect(await (await quadro("Com sede hoje")).findByText("Ninguém com sede hoje.")).toBeInTheDocument();
+  expect(await (await quadro("Para hoje")).findByText("Ninguém precisa de você hoje.")).toBeInTheDocument();
 });
 
 it("mais de cinco no cômodo: setas dentro dele", async () => {
@@ -148,6 +150,7 @@ it("Esc fecha o que está ao lado", async () => {
 it("Esc não joga fora o que já foi preenchido", async () => {
   abrir("/planta/nova");
   const gaveta = await gavetaDe("Nova planta");
+  await userEvent.click(gaveta.getByRole("radio", { name: /Já sei os dias/ }));
   await userEvent.click(gaveta.getByRole("button", { name: "segunda" }));
   await userEvent.keyboard("{Escape}");
   expect(gaveta.getByRole("button", { name: "segunda" })).toHaveAttribute("aria-pressed", "true");
@@ -208,4 +211,12 @@ it("cômodo com duas páginas abre onde há sede", async () => {
   vi.mocked(api.listarPlantas).mockResolvedValue([jiboia, ...seis, zami]);
   abrir();
   expect(await (await quadro("Sala")).findByRole("button", { name: "Zami, está com sede" })).toBeInTheDocument();
+});
+
+it("quem espera checagem entra na lista do dia, com o atalho para checar", async () => {
+  vi.mocked(api.listarPlantas).mockResolvedValue([planta(1, { apelido: "Zami", modo: "guiado", estado: "checar" })]);
+  abrir();
+  const link = (await quadro("Para hoje")).getByRole("link", { name: "Checar Zami" });
+  expect(link).toHaveAttribute("href", "/planta/1/checar");
+  expect(screen.queryByRole("button", { name: "Reguei Zami" })).not.toBeInTheDocument();
 });

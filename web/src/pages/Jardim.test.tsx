@@ -15,6 +15,8 @@ const planta = (id: number, mais: Partial<api.Planta> = {}): api.Planta => ({
   forma: "pendente",
   especie: null,
   lugar: "varanda",
+  modo: "simples",
+  intervalo_dias: null,
   dias_semana: [0, 3],
   proxima_em: "2026-12-28",
   estado: "bem",
@@ -196,7 +198,7 @@ it("a aba diz onde há sede, e o aviso leva até a planta", async () => {
   const longe = planta(6, { apelido: "Zami", estado: "sede", lugar: "cozinha" });
   vi.mocked(api.listarPlantas).mockResolvedValue([comSede, longe]);
   abrir();
-  expect(await screen.findByRole("button", { name: "Cozinha, tem planta com sede" })).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: "Cozinha, precisa de você" })).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Zami também está com sede" }));
   expect(screen.getByRole("heading", { level: 1, name: "Cozinha" })).toBeInTheDocument();
 });
@@ -242,4 +244,25 @@ it("durante a pausa depois de anotar, o botão aparece desligado", async () => {
   const desfazer = await screen.findByRole("button", { name: "Desfazer" });
   expect(desfazer).toBeDisabled();
   await waitFor(() => expect(desfazer).toBeEnabled());
+});
+
+it("planta guiada que venceu pede a checagem antes da rega", async () => {
+  vi.mocked(api.listarPlantas).mockResolvedValue([planta(1, { apelido: "Zami", modo: "guiado", estado: "checar" })]);
+  abrir();
+  expect(await screen.findByRole("heading", { name: "Zami espera uma checagem" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Checar a terra" })).toHaveAttribute("href", "/planta/1/checar");
+  expect(screen.getByRole("button", { name: "Já reguei" })).toBeInTheDocument();
+});
+
+it("planta com água demais não oferece rega", async () => {
+  vi.mocked(api.listarPlantas).mockResolvedValue([planta(1, { apelido: "Zami", estado: "encharcada" })]);
+  abrir();
+  expect(await screen.findByRole("heading", { name: "Zami pode ter água demais" })).toBeInTheDocument();
+  expect(screen.getByText(/Não regue por enquanto/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /[Rr]eguei/ })).not.toBeInTheDocument();
+});
+
+it("quem usa dias fixos também pode checar", async () => {
+  abrir();
+  expect(await screen.findByRole("link", { name: "Algo estranho?" })).toHaveAttribute("href", "/planta/2/checar");
 });

@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useId, type ButtonHTMLAttributes, type ReactNode } from "react";
 
 type BotaoProps = ButtonHTMLAttributes<HTMLButtonElement> & { secundario?: boolean };
 
@@ -29,6 +29,31 @@ export function Campo({
       {children}
       {erro && <Erro>{erro}</Erro>}
     </label>
+  );
+}
+
+/** Uma pergunta com resposta única, em botões. */
+export function Escolha<T extends string>(props: {
+  pergunta: string;
+  opcoes: readonly (readonly [T, string])[];
+  valor: T | null;
+  mudar: (valor: T) => void;
+  erro?: string;
+}) {
+  const nome = useId();
+  return (
+    <fieldset>
+      <legend>{props.pergunta}</legend>
+      <div className="opcoes">
+        {props.opcoes.map(([valor, rotulo]) => (
+          <label key={valor} className="opcao">
+            <input type="radio" name={nome} checked={props.valor === valor} onChange={() => props.mudar(valor)} />
+            {rotulo}
+          </label>
+        ))}
+      </div>
+      {props.erro && <Erro>{props.erro}</Erro>}
+    </fieldset>
   );
 }
 

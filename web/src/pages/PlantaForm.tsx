@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useOutletContext, useParams } from "react-router";
-import { apagarPlanta, ApiError, criarPlanta, editarPlanta, FORMAS, listarPlantas, LUGARES, type Forma, type Lugar } from "../api";
+import { apagarPlanta, ApiError, criarPlanta, editarPlanta, FORMAS, listarPlantas, LUGARES, type Forma, type Lugar, type Modo } from "../api";
 import { Miniatura } from "../arte/Telas";
 import { diaAtras } from "../datas";
 import { ESPECIES, formaDaEspecie, NOME_DO_LUGAR, ROTULOS } from "../especies";
-import { Botao, Caixa, Campo, Erro } from "../ui";
+import { Botao, Caixa, Campo, Erro, Escolha } from "../ui";
 import { mensagemDeErro } from "./Entrar";
 import type { Mudancas } from "./Jardim";
 
 const DIAS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
+const MODOS = [
+  ["guiado", "O app me ajuda a decidir"],
+  ["simples", "Já sei os dias"],
+] as const;
 type Quando = "nao_lembro" | "hoje" | "ontem" | "outra";
 const QUANDO: [Quando, string][] = [
   ["nao_lembro", "Não lembro"],
@@ -35,6 +39,7 @@ export default function PlantaForm() {
   const [forma, setForma] = useState<Forma | null>(null);
   const [apelido, setApelido] = useState("");
   const [lugar, setLugar] = useState<Lugar>(state?.lugar ?? "varanda");
+  const [modo, setModo] = useState<Modo>("guiado");
   const [dias, setDias] = useState<number[]>([]);
   const [quando, setQuando] = useState<Quando>("nao_lembro");
   const [outraData, setOutraData] = useState("");
@@ -54,6 +59,7 @@ export default function PlantaForm() {
         setEspecie(p.especie ?? "");
         setForma(p.forma);
         setLugar(p.lugar);
+        setModo(p.modo);
         setApelido(p.apelido);
         setDias(p.dias_semana);
         setPronta(true);
@@ -88,7 +94,7 @@ export default function PlantaForm() {
     ev.preventDefault();
     const faltas: Record<string, string> = {};
     if (!forma) faltas.forma = "Escolha a planta mais parecida.";
-    if (dias.length === 0) faltas.dias_semana = "Marque pelo menos um dia.";
+    if (modo === "simples" && dias.length === 0) faltas.dias_semana = "Marque pelo menos um dia.";
     if (id === null && quando === "outra" && !outraData) faltas.ultima_rega = "Escolha a data.";
     setCampos(faltas);
     if (!forma || Object.keys(faltas).length > 0) return;
@@ -98,7 +104,8 @@ export default function PlantaForm() {
       especie: especie.trim() || null,
       forma,
       lugar,
-      dias_semana: dias,
+      modo,
+      dias_semana: modo === "simples" ? dias : [],
     };
     const ultima_rega = { nao_lembro: null, hoje: diaAtras(0), ontem: diaAtras(1), outra: outraData }[quando];
     void executar(async () => {
@@ -168,6 +175,16 @@ export default function PlantaForm() {
               </div>
             </fieldset>
 
+            <div className="modo">
+              <Escolha pergunta="Quando regar?" opcoes={MODOS} valor={modo} mudar={setModo} />
+              <p className="campo__dica">
+                {modo === "guiado"
+                  ? "No dia, eu pergunto como estão a terra e as folhas, digo se é hora e ajusto a próxima data."
+                  : "Eu aviso nos dias marcados. Olhe a terra antes: calor, frio e chuva mudam a sede."}
+              </p>
+            </div>
+
+            {modo === "simples" && (
             <fieldset>
               <legend>Em que dias você rega?</legend>
               <div className="opcoes">
@@ -185,6 +202,7 @@ export default function PlantaForm() {
               </div>
               {campos.dias_semana && <Erro>{campos.dias_semana}</Erro>}
             </fieldset>
+            )}
 
             {id === null && (
               <fieldset>

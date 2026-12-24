@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import type { Forma, Lugar, Planta } from "../api";
+import type { Estado, Forma, Lugar, Planta } from "../api";
 import { ALTURA, ceu, desenharCena, LARGURA } from "./cena";
 import { desenharPlanta } from "./pixel";
 
@@ -24,14 +24,15 @@ export function Cena(props: { lugar: Lugar; plantas: Planta[]; selecionada: numb
   return <Tela largura={LARGURA} altura={ALTURA} desenhar={desenhar} />;
 }
 
-const MINIATURAS = {} as Record<Forma, (c: CanvasRenderingContext2D) => void>;
-
-export function Miniatura({ forma }: { forma: Forma }) {
-  const desenhar = (MINIATURAS[forma] ??= (c) => {
-    ceu(c, 60, 72);
-    c.fillStyle = "#eec79a";
-    c.fillRect(0, 65, 60, 7);
-    desenharPlanta(c, forma, "bem", 30, 51, 0.52);
-  });
+export function Miniatura({ forma, estado = "bem" }: { forma: Forma; estado?: Estado }) {
+  const desenhar = useCallback(
+    (c: CanvasRenderingContext2D) => {
+      ceu(c, 60, 72);
+      c.fillStyle = "#eec79a";
+      c.fillRect(0, 65, 60, 7);
+      desenharPlanta(c, forma, estado, 30, 51, 0.52);
+    },
+    [forma, estado],
+  );
   return <Tela largura={60} altura={72} desenhar={desenhar} />;
 }

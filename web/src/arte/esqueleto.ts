@@ -75,7 +75,7 @@ function sorteio(semente: number) {
   return () => (semente = (semente * 16807) % 2147483647) / 2147483647;
 }
 
-/** `s` é 0 com a planta bem e 1 com sede. */
+/** `s` vai de 0 (firme) a 1 (com sede). */
 const DESENHOS: Record<Forma, (s: number, tom: () => Tom) => Peca[]> = {
   pendente(s, tom) {
     const pecas: Peca[] = [];
@@ -210,8 +210,11 @@ const DESENHOS: Record<Forma, (s: number, tom: () => Tom) => Peca[]> = {
   },
 };
 
+/** Quanto a planta cai: a encharcada murcha pela metade. Quem só espera a checagem parece bem. */
+const QUEDA: Record<Estado, number> = { bem: 0, checar: 0, encharcada: 0.45, sede: 1 };
+
 export function esqueleto(forma: Forma, estado: Estado): Peca[] {
-  const s = estado === "sede" ? 1 : 0;
+  const s = QUEDA[estado];
   const sorte = sorteio(forma.length * 97 + 5);
   return DESENHOS[forma](s, () => (s && sorte() < 0.3 ? "seca" : "normal"));
 }

@@ -4,7 +4,7 @@ import { esqueleto, limites } from "./esqueleto";
 
 describe.each(FORMAS)("%s", (forma) => {
   it("tem desenho nos dois estados, sempre igual", () => {
-    for (const estado of ["bem", "sede"] as const) {
+    for (const estado of ["bem", "sede", "encharcada"] as const) {
       expect(esqueleto(forma, estado).length).toBeGreaterThan(0);
       expect(esqueleto(forma, estado)).toEqual(esqueleto(forma, estado));
     }

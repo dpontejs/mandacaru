@@ -25,7 +25,7 @@ Lembrar de regar na hora certa e mostrar, pela aparência da planta, se ela prec
 - **Planta:** apelido, **forma** (obrigatória, escolhida pelo desenho), espécie (opcional), última rega (ou "não lembro") e modo. Pode ser editada e apagada, com confirmação.
 - **Formas (9, cada uma com desenho próprio):** pendente (jiboia, hera), samambaia, folha em pé (espada-de-são-jorge), folha grande (costela-de-adão), haste com folhinhas (zamioculca, árvore-da-felicidade), tempero (manjericão, hortelã, alecrim), cacto (mandacaru), suculenta (babosa, echeveria), com flor (orquídea, violeta, lírio-da-paz, antúrio). Digitar um nome da lista já escolhe a forma; quem não sabe o nome toca em "Não sei o nome" e escolhe a mais parecida.
 - **Modo simples:** dias da semana + "Reguei". Regou: a próxima é o primeiro dia marcado depois de hoje. "Algo estranho?" abre a checagem.
-- **Modo guiado:** intervalo em dias, inicial 7 (cacto e suculenta 14, tempero 2; palpites meus, a checagem corrige). No dia, o app pede a checagem; "Já reguei" fica como ação secundária. Dá para checar antes do dia.
+- **Modo guiado (o padrão das plantas novas, porque as quatro fontes desaconselham regar por calendário):** intervalo em dias, inicial 7 (cacto e suculenta 14, tempero 2; palpites meus, a checagem corrige). No dia, o app pede a checagem; "Já reguei" fica como ação secundária. Dá para checar antes do dia.
 - **Primeira data:** no simples, o primeiro dia marcado a partir de hoje (depois de hoje, se regou hoje). No guiado, última rega + intervalo, nunca antes de hoje; "não lembro" vence hoje.
 - **Editar a agenda** recalcula a data pela mesma regra, mas não mexe em planta pendente nem em espera pedida por checagem.
 - **Desfazer:** se o último evento é a rega de hoje, "Desfazer" apaga esse evento e volta a data anterior (guardada no evento).
@@ -40,11 +40,11 @@ Lembrar de regar na hora certa e mostrar, pela aparência da planta, se ela prec
 
 - **Esperar com suspeita de excesso** marca nova checagem para hoje + espera, nos dois modos. Espera = `min(3, intervalo)` dias, ou 3 no simples.
 - **Esperar sem suspeita** nunca antecipa: a próxima é a maior entre a atual e hoje + espera (no simples, o primeiro dia marcado a partir daí).
-- **Aprendizado (só no guiado, de 1 a 30 dias, e só se a última rega é conhecida):** esperar → `intervalo = max(intervalo, dias desde a rega + espera)`; seca com folhas ruins → `max(1, min(intervalo, dias desde a rega) - 1)`; seca com folhas normais não muda. Assim, esquecer a planta não alonga o intervalo.
+- **Aprendizado (só no guiado, de 1 a 30 dias, e só se a última rega é conhecida):** esperar → `intervalo = max(intervalo, dias desde a rega + espera)`; seca com folhas ruins → `max(1, min(intervalo, dias desde a rega) - 1)`; seca com folhas normais não muda. Assim, esquecer a planta não alonga o intervalo. Repetir a checagem no mesmo dia corrige a resposta, sem somar outro ajuste.
 - **Regar** marca a próxima para hoje + intervalo. Checagem que deu "regar" deixa a planta pendente hoje, até o "Reguei".
-- **Aviso:** um push por dia, na hora escolhida (padrão 8h), juntando todas as pendentes. Sem pendente, sem aviso. Se o servidor voltar depois da hora, envia no mesmo dia.
+- **Aviso:** um push por dia, na hora escolhida (padrão 8h), juntando quem está com sede e quem espera checagem. Sem pendente, sem aviso. Se o servidor voltar depois da hora, envia no mesmo dia.
 
-Fontes: murcha com terra molhada ([Univ. de Maryland](https://extension.umd.edu/resource/overwatered-indoor-plants), [Iowa State](https://yardandgarden.extension.iastate.edu/how-to/diagnosing-houseplant-problems-related-poor-culture)), sinais e teste do dedo ([RHS](https://rhs.org.uk/plants/types/houseplants/how-to-help-a-poorly-houseplant)). Reler antes de escrever os textos finais.
+Fontes, relidas em 24/12/2026: [Univ. de Maryland: excesso](https://extension.umd.edu/resource/overwatered-indoor-plants) e [rega](https://extension.umd.edu/resource/watering-indoor-plants), [Iowa State](https://yardandgarden.extension.iastate.edu/how-to/diagnosing-houseplant-problems-related-poor-culture), [RHS](https://rhs.org.uk/plants/types/houseplants/how-to-help-a-poorly-houseplant) e [Univ. de Illinois](https://extension.illinois.edu/houseplants/watering). Os textos e o que cada fonte sustenta estão em `src/mandacaru/cuidados.py`. **Sem fonte, escolha nossa:** os 3 dias de espera e os intervalos iniciais.
 
 ## Contratos
 

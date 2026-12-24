@@ -214,7 +214,8 @@ def criar(dados: PlantaIn, user_id: UserId, db: Db, hoje: Hoje) -> PlantaOut:
     with _transacao(db):
         planta_id = db.execute(
             "INSERT INTO plantas "
-            "(user_id, apelido, forma, especie, lugar, modo, intervalo_dias, dias_semana, proxima_em, criado_em) "
+            "(user_id, apelido, forma, especie, lugar, modo, intervalo_dias, dias_semana, proxima_em, "
+            "criado_em) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 user_id,

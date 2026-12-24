@@ -13,14 +13,15 @@ Na música de Luiz Gonzaga, o mandacaru que floresce na seca é sinal de que a c
 ## O que já faz
 
 - Plantas escolhidas pela aparência: quem não sabe o nome escolhe a mais parecida entre nove formas.
-- Dias fixos de rega por planta, "Reguei" e "Desfazer".
+- O app pergunta como estão a terra e as folhas, diz se é hora de regar e por quê, e ajusta a próxima data. Quem já sabe usa dias fixos.
+- "Reguei" e "Desfazer".
 - Cada planta fica num lugar da casa (varanda, sala, cozinha ou quintal), com cenário próprio e uma gota onde há sede.
 - No computador, a casa inteira aberta; no celular, um lugar por vez.
 - Tudo em pixel art desenhado por código, sem arquivos de imagem.
-- Um aviso por dia no celular, na hora escolhida, só quando há planta com sede.
+- Um aviso por dia no celular, na hora escolhida, só quando alguma planta precisa de você.
 - Instalável no celular (PWA), com conta por convite.
 
-A seguir: checagem guiada da terra e das folhas. O design está em [`docs/features/01-jardim-e-lembrete.md`](docs/features/01-jardim-e-lembrete.md); as decisões, em [`docs/adr`](docs/adr); o sistema visual, em [`DESIGN.md`](DESIGN.md).
+A seguir: fotos e histórico, e depois um sensor de umidade. O design está em [`docs/features/01-jardim-e-lembrete.md`](docs/features/01-jardim-e-lembrete.md); as decisões, em [`docs/adr`](docs/adr); o sistema visual, em [`DESIGN.md`](DESIGN.md).
 
 ## Como rodar
 
