@@ -18,7 +18,7 @@ colors:
 typography:
   display:
     fontFamily: "Pixelify Sans"
-    fontWeight: 500
+    fontWeight: 400
   body:
     fontFamily: "Chivo"
     fontSize: "1rem"
@@ -49,10 +49,12 @@ Cada lugar da casa tem um cenário visto de frente. Todo vaso fica apoiado: trê
 O fundo do app é **noite**. Só a cena usa as cores do céu. Tudo o que se lê fica em **papel** com texto **tinta**. **Folha** é a cor da ação principal, uma por tela; **barro** é a ação secundária; **erro** só para erro.
 
 ## Typography
-Pixelify Sans em títulos e botões, a partir de 18 px. Chivo em todo o resto, nunca abaixo de 14 px. Campos com 16 px ou mais.
+Pixelify Sans, peso 400, em títulos e botões, a partir de 18 px (mais grossa, o "C" vira "O"). Datas e números ficam em Chivo, porque o "2" da Pixelify se confunde com "8". Chivo em todo o resto, nunca abaixo de 14 px. Campos com 16 px ou mais.
 
 ## Layout
-Celular: cena em cima, caixa sobrepondo 10 px da cena. A partir de 900 px: cena à esquerda, caixa à direita. Formulários têm no máximo 520 px.
+**Celular:** cena em cima, caixa sobrepondo 10 px da cena. Deitado, cena à esquerda e caixa à direita.
+
+**Computador e tablet** (700 × 600 ou mais): a casa inteira aberta, quatro cômodos lado a lado, ou dois a dois abaixo de 1100 px. Junto dela, "Com sede hoje", a planta escolhida e "Próximas regas". Formulários e aviso abrem numa gaveta à direita, com a casa à vista. Listas em linhas, nunca em colunas estreitas: apelidos têm até 40 letras e aparecem inteiros.
 
 ## Elevation & Depth
 Sem sombras. A profundidade vem da cena; a caixa se separa pela cor.
