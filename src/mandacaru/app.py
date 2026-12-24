@@ -5,7 +5,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
-from mandacaru import auth
+from mandacaru import auth, plantas
 from mandacaru.config import Settings
 from mandacaru.db import connect, migrate
 
@@ -19,6 +19,7 @@ def create_app(settings: Settings) -> FastAPI:
     app.state.login_limiter = auth.LoginLimiter()
     app.state.signup_limiter = auth.LoginLimiter(max_global=20)
     app.include_router(auth.router)
+    app.include_router(plantas.router)
 
     @app.get("/healthz")
     def healthz() -> dict:
