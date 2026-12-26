@@ -1,2 +1,2 @@
 def test_quebrado() -> None:
-    assert False
+    assert len("a") == 2
