@@ -38,9 +38,26 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 [tool.ruff.lint.isort]
 known-first-party = ["mandacaru"]
 
+[tool.mypy]
+strict = true
+files = ["src"]
+
+# Ainda sem tipos completos. Esta lista só diminui.
+[[tool.mypy.overrides]]
+module = [
+    "mandacaru.agenda",
+    "mandacaru.app",
+    "mandacaru.auth",
+    "mandacaru.avisos",
+    "mandacaru.plantas",
+    "mandacaru.push",
+]
+ignore_errors = true
+
 [dependency-groups]
 dev = [
     "httpx>=0.28.1",
+    "mypy>=2.5.0",
     "pytest>=8.3",
     "ruff>=0.8",
 ]

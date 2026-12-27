@@ -16,6 +16,7 @@ test-web:
 lint:
 	uv run ruff check
 	uv run ruff format --check
+	uv run mypy
 	npm --prefix web run typecheck
 
 fmt:

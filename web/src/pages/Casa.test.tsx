@@ -139,7 +139,7 @@ it("editar abre ao lado, e salvar atualiza a casa e fecha", async () => {
   vi.mocked(api.listarPlantas).mockResolvedValue([{ ...jiboia, lugar: "quintal" }]);
   await userEvent.click(gaveta.getByRole("button", { name: "Salvar" }));
   expect(await (await quadro("Quintal")).findByRole("button", { name: /Jiboia/ })).toBeInTheDocument();
-  semGaveta();
+  await waitFor(semGaveta);
 });
 
 it("Esc fecha o que está ao lado", async () => {
