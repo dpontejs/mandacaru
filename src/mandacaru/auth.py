@@ -85,6 +85,15 @@ class LoginIn(BaseModel):
         return v.strip().lower()
 
 
+class SessaoOut(BaseModel):
+    email: str
+
+
+class EuOut(BaseModel):
+    email: str
+    hora_aviso: int
+
+
 def _signer(settings: Settings) -> TimestampSigner:
     return TimestampSigner(settings.session_secret, salt="mandacaru-session")
 
@@ -123,7 +132,7 @@ UserId = Annotated[int, Depends(current_user)]
 
 
 @router.post("/auth/signup", status_code=201)
-def signup(dados: SignupIn, request: Request, response: Response, db: Db) -> dict:
+def signup(dados: SignupIn, request: Request, response: Response, db: Db) -> SessaoOut:
     settings: Settings = request.app.state.settings
     limiter: LoginLimiter = request.app.state.signup_limiter
     ip, agora = _ip(request), datetime.now(UTC)
@@ -139,11 +148,11 @@ def signup(dados: SignupIn, request: Request, response: Response, db: Db) -> dic
         (dados.email, _hasher.hash(dados.senha), agora.isoformat()),
     )
     _abrir_sessao(response, settings, cur.lastrowid)
-    return {"email": dados.email}
+    return SessaoOut(email=dados.email)
 
 
 @router.post("/auth/login")
-def login(dados: LoginIn, request: Request, response: Response, db: Db) -> dict:
+def login(dados: LoginIn, request: Request, response: Response, db: Db) -> SessaoOut:
     settings: Settings = request.app.state.settings
     limiter: LoginLimiter = request.app.state.login_limiter
     ip, agora = _ip(request), datetime.now(UTC)
@@ -159,7 +168,7 @@ def login(dados: LoginIn, request: Request, response: Response, db: Db) -> dict:
         raise HTTPException(401, "credenciais_invalidas")
     limiter.acertou(ip)
     _abrir_sessao(response, settings, row["id"])
-    return {"email": dados.email}
+    return SessaoOut(email=dados.email)
 
 
 @router.post("/auth/logout", status_code=204)
@@ -168,5 +177,5 @@ def logout(response: Response) -> None:
 
 
 @router.get("/me")
-def me(user_id: UserId, db: Db) -> dict:
-    return dict(db.execute("SELECT email, hora_aviso FROM users WHERE id = ?", (user_id,)).fetchone())
+def me(user_id: UserId, db: Db) -> EuOut:
+    return EuOut(**db.execute("SELECT email, hora_aviso FROM users WHERE id = ?", (user_id,)).fetchone())

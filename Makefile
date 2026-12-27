@@ -1,4 +1,8 @@
-.PHONY: install test test-api test-web lint fmt dev
+.PHONY: install test test-api test-web lint fmt dev api-types
+
+# Tipos do front a partir do OpenAPI. Via npx porque o gerador exige TypeScript 5 e o front usa o 7.
+GERA_TIPOS = uv run python scripts/openapi.py | \
+	npx --yes -p openapi-typescript@7.13.0 -p typescript@5.9.3 openapi-typescript --default-non-nullable=false
 
 install:
 	uv sync
@@ -18,6 +22,11 @@ lint:
 	uv run ruff format --check
 	uv run mypy
 	npm --prefix web run typecheck
+	@$(GERA_TIPOS) | diff -u web/src/api.gen.ts - \
+	  || { echo "Tipos do front diferentes da API: rode make api-types (se o gerador falhou, o erro está acima)."; exit 1; }
+
+api-types:
+	$(GERA_TIPOS) > web/src/api.gen.ts
 
 fmt:
 	uv run ruff format

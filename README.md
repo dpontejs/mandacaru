@@ -33,6 +33,7 @@ cp .env.example .env        # preencha SESSION_SECRET e INVITE_CODE
 make dev                    # sem as chaves VAPID, o aviso fica desligado
                             # API em :8000 e telas em :5173
 make test                   # servidor e telas, em paralelo
+make api-types              # depois de mudar a API: gera os tipos do front
 docker compose up --build   # a imagem de produção, local
 ```
 
