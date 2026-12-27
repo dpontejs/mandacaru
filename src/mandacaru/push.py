@@ -160,9 +160,13 @@ class InscricaoIn(BaseModel):
     keys: Chaves
 
 
+class ChaveOut(BaseModel):
+    chave: str
+
+
 @router.get("/chave")
-def rota_chave(request: Request, user_id: UserId) -> dict:
-    return {"chave": request.app.state.settings.vapid_public_key}
+def rota_chave(request: Request, user_id: UserId) -> ChaveOut:
+    return ChaveOut(chave=request.app.state.settings.vapid_public_key)
 
 
 @router.post("/inscricao", status_code=204)

@@ -1,4 +1,21 @@
 // Cliente da API. Toda chamada leva o cookie de sessão; 401 fora do login leva a /entrar.
+// Os tipos vêm da API (`make api-types`): campo novo ou renomeado se muda lá, não aqui.
+import type { components } from "./api.gen";
+
+type Esquema = components["schemas"];
+
+export type Planta = Esquema["PlantaOut"];
+export type PlantaIn = Esquema["PlantaIn"];
+export type PlantaPatch = Esquema["PlantaPatch"];
+export type Checagem = Esquema["ChecagemOut"];
+export type Forma = Planta["forma"];
+export type Lugar = Planta["lugar"];
+/** `checar`: hora de olhar a terra. `encharcada`: a última checagem sugeriu água demais. */
+export type Estado = Planta["estado"];
+/** `simples`: dias fixos (0 = segunda … 6 = domingo). `guiado`: o app pergunta da terra e ajusta o intervalo. */
+export type Modo = Planta["modo"];
+export type Terra = Esquema["ChecagemIn"]["terra"];
+export type Folhas = Esquema["ChecagemIn"]["folhas"];
 
 export const FORMAS = [
   "pendente",
@@ -10,47 +27,9 @@ export const FORMAS = [
   "cacto",
   "suculenta",
   "flor",
-] as const;
-export type Forma = (typeof FORMAS)[number];
+] as const satisfies readonly Forma[];
 /** Na ordem em que aparecem no jardim. */
-export const LUGARES = ["varanda", "sala", "cozinha", "quintal"] as const;
-export type Lugar = (typeof LUGARES)[number];
-/** `checar`: hora de olhar a terra. `encharcada`: a última checagem sugeriu água demais. */
-export type Estado = "bem" | "sede" | "checar" | "encharcada";
-/** `simples`: dias fixos. `guiado`: o app pergunta da terra e ajusta o intervalo. */
-export type Modo = "simples" | "guiado";
-export type Terra = "seca" | "umida" | "encharcada";
-export type Folhas = "normais" | "murchas" | "amarelas";
-
-export interface Planta {
-  id: number;
-  apelido: string;
-  forma: Forma;
-  especie: string | null;
-  lugar: Lugar;
-  modo: Modo;
-  /** 0 = segunda … 6 = domingo; vazio no modo guiado. */
-  dias_semana: number[];
-  intervalo_dias: number | null;
-  /** AAAA-MM-DD */
-  proxima_em: string;
-  estado: Estado;
-  pode_desfazer: boolean;
-}
-
-export interface PlantaPatch {
-  apelido: string;
-  forma: Forma;
-  especie: string | null;
-  lugar: Lugar;
-  modo: Modo;
-  /** Só no modo simples. */
-  dias_semana?: number[];
-}
-
-export interface PlantaIn extends PlantaPatch {
-  ultima_rega: string | null;
-}
+export const LUGARES = ["varanda", "sala", "cozinha", "quintal"] as const satisfies readonly Lugar[];
 
 export class ApiError extends Error {
   readonly status: number;
@@ -118,18 +97,12 @@ export const criarPlanta = (p: PlantaIn) => pedir<Planta>("POST", "/plantas", p)
 export const editarPlanta = (id: number, p: PlantaPatch) => pedir<Planta>("PATCH", `/plantas/${id}`, p);
 export const apagarPlanta = (id: number) => pedir<void>("DELETE", `/plantas/${id}`);
 export const regar = (id: number) => pedir<Planta>("POST", `/plantas/${id}/regas`);
-export interface Checagem {
-  veredito: "regar" | "esperar";
-  titulo: string;
-  porque: string;
-  planta: Planta;
-}
-export const checar = (id: number, respostas: { terra: Terra; folhas: Folhas }) =>
+export const checar = (id: number, respostas: Esquema["ChecagemIn"]) =>
   pedir<Checagem>("POST", `/plantas/${id}/checagens`, respostas);
 export const desfazerRega = (id: number) => pedir<Planta>("DELETE", `/plantas/${id}/regas/ultima`);
-export const eu = () => pedir<{ email: string; hora_aviso: number }>("GET", "/me");
-export const mudarHora = (hora: number) => pedir<{ hora: number }>("PUT", "/avisos/hora", { hora });
-export const chavePush = () => pedir<{ chave: string }>("GET", "/push/chave");
+export const eu = () => pedir<Esquema["EuOut"]>("GET", "/me");
+export const mudarHora = (hora: number) => pedir<Esquema["Hora"]>("PUT", "/avisos/hora", { hora });
+export const chavePush = () => pedir<Esquema["ChaveOut"]>("GET", "/push/chave");
 export const inscreverPush = (inscricao: PushSubscriptionJSON) =>
   pedir<void>("POST", "/push/inscricao", { endpoint: inscricao.endpoint, keys: inscricao.keys });
 export const desinscreverPush = (endpoint: string) => pedir<void>("DELETE", "/push/inscricao", { endpoint });

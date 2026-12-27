@@ -31,12 +31,12 @@ router = APIRouter(prefix="/api/avisos")
 REPETIR_MIN = 15
 
 
-class HoraIn(BaseModel):
+class Hora(BaseModel):
     hora: int = Field(ge=0, le=23)
 
 
 @router.put("/hora")
-def mudar_hora(dados: HoraIn, request: Request, user_id: UserId, db: Db) -> dict:
+def mudar_hora(dados: Hora, request: Request, user_id: UserId, db: Db) -> Hora:
     db.execute("UPDATE users SET hora_aviso = ? WHERE id = ?", (dados.hora, user_id))
     local = datetime.now(UTC).astimezone(ZoneInfo(request.app.state.settings.app_tz))
     if dados.hora > local.hour:
@@ -45,7 +45,7 @@ def mudar_hora(dados: HoraIn, request: Request, user_id: UserId, db: Db) -> dict
             "DELETE FROM avisos_enviados WHERE user_id = ? AND data = ? AND resultado != 'enviado'",
             (user_id, local.date().isoformat()),
         )
-    return {"hora": dados.hora}
+    return dados
 
 
 def _frase(apelidos: list[str], um: str, varios: str) -> str:
