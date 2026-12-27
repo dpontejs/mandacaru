@@ -10,7 +10,7 @@ dependencies = [
     "itsdangerous>=2.2.0",
     "pywebpush>=2.5,<3",
     "requests>=2.32",
-    "uvicorn[standard]>=0.30",
+    "uvicorn[standard]>=0.58.0",
 ]
 
 [build-system]
