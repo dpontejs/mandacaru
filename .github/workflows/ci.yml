@@ -12,7 +12,7 @@ permissions:
 jobs:
   # O que cada job faz: docs/ci.md do engineering-standards.
   ci:
-    uses: dpontejs/engineering-standards/.github/workflows/app.yml@795daa79f69b437877c89fb77cb3cbe2e523a22c
+    uses: dpontejs/engineering-standards/.github/workflows/app.yml@v1
     with:
       app: mandacaru
       node: true
